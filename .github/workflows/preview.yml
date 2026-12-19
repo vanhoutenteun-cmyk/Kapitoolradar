@@ -1,0 +1,73 @@
+name: Preview van een branch
+
+# Zet de index.html van een branch (standaard: herbouw) op Cloudflare Pages als preview,
+# met de echte data van de laatste geslaagde run van "Data bijwerken". Er wordt niets opnieuw opgehaald.
+# Adres: https://<branch>.kapitoolradar.pages.dev (achter Cloudflare Access, net als de rest van pages.dev).
+# Raakt main, de dagelijkse run en de live site niet.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch om te tonen"
+        type: string
+        default: herbouw
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: preview-${{ inputs.branch }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Laatste geslaagde data-run zoeken
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/update.yml/runs?status=success&per_page=10" \
+                 --jq '.workflow_runs[].id' | while read r; do
+                   n=$(gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts" --jq '[.artifacts[] | select(.name=="github-pages" and .expired==false)] | length')
+                   if [ "$n" -gt 0 ]; then echo "$r"; break; fi
+                 done)
+          if [ -z "$id" ]; then echo "::error::Geen geslaagde run met data gevonden."; exit 1; fi
+          echo "Data uit run $id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+          path: artifact
+
+      - name: Site samenstellen
+        run: |
+          mkdir -p site
+          tar -xf artifact/artifact.tar -C site
+          test -f site/data.json || { echo "::error::data.json ontbreekt in de artifact"; exit 1; }
+          cp index.html site/index.html
+          echo "Bestanden: $(find site -type f | wc -l), data.json $(du -h site/data.json | cut -f1)"
+
+      - name: Deploy als preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Cloudflare-secrets ontbreken."; exit 1
+          fi
+          if [ "$BRANCH" = "main" ]; then echo "::error::Gebruik deze workflow niet voor main."; exit 1; fi
+          npx --yes wrangler@4 pages deploy site --project-name=kapitoolradar --branch="$BRANCH" --commit-dirty=true
+          echo "::notice::Preview: https://${BRANCH}.kapitoolradar.pages.dev"
