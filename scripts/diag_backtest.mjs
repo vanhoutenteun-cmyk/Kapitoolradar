@@ -68,6 +68,11 @@ const out = await page.evaluate(async () => {
   // 9. Ter vergelijking: actieve koopsignalen (Signalen-pagina)
   const act = D.trades.filter(t => t.type === 'koop' && t.active && t.sig.length).map(t => t.rM).filter(v => v != null);
   res.actieve_koopsignalen = {n: act.length, groen: act.filter(v => v > 0).length, rood: act.filter(v => v < 0).length, gem: r1(mean(act)), med: r1(median(act))};
+  // 10. Na de correcties (één regel per verkoop, kapotte koersdata eruit), zoals de pagina het toont
+  if (window.KR_DEBUG.btRows) {
+    const b = window.KR_DEBUG.btRows(); const v = b.rows.map(x => x.r);
+    res.NA_CORRECTIES = {regels: v.length, groen: v.filter(x => x > 0).length, rood: v.filter(x => x < 0).length, gem: r1(mean(v)), med: r1(median(v)), samengevoegd: b.merged, kapotte_koersdata: b.bad};
+  }
   return res;
 });
 console.log(JSON.stringify(out, null, 2));
