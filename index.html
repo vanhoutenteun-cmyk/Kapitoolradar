@@ -911,11 +911,12 @@ function btData(){
   const exitOf = t => {
     const sales = (t.rounds || []).map(r => r.sale).concat(t.closed ? [t.closed] : [])
       .filter(x => x && x.mel && x.pM && t.mel);
-    // Verkoop al gemeld op of vóór de dag van de aankoopmelding (vaak hetzelfde rapport): voor een volger niet te volgen.
-    if (sales.some(x => x.mel <= t.mel)) return null;
+    // Niet te volgen: de politicus verkocht al vóór (of op) de dag dat de aankoop gemeld werd. Dan was hij er al uit
+    // toen jij de aankoop kon zien. Dit vangt ook verkopen die in hetzelfde rapport stonden.
+    if (sales.some(x => (x.tx && x.tx <= t.mel) || x.mel <= t.mel)) return null;
     return sales.sort((a, b) => a.mel < b.mel ? -1 : a.mel > b.mel ? 1 : 0)[0] || null;
   };
-  const sameDay = D.trades.filter(t => t.type === 'koop' && t.mel && t.sigHist && t.sigHist.length && ((t.rounds || []).map(r => r.sale).concat(t.closed ? [t.closed] : [])).some(x => x && x.mel && x.mel <= t.mel)).length;
+  const sameDay = D.trades.filter(t => t.type === 'koop' && t.mel && t.sigHist && t.sigHist.length && ((t.rounds || []).map(r => r.sale).concat(t.closed ? [t.closed] : [])).some(x => x && ((x.tx && x.tx <= t.mel) || (x.mel && x.mel <= t.mel)))).length;
   D._btSameDay = sameDay;
   const rows = D.trades.filter(t => t.type === 'koop' && t.pM && t.mel).map(t => ({t, exit:exitOf(t)})).filter(x => x.exit)
     .map(({t, exit}) => ({t, exit, partial:exit.saleKind === 'gedeeltelijk', r:pct(t.pM, exit.pM), days:daysBetween(t.mel, exit.mel), sig:t.sigHist || [], strong:!!t.strongHist}));
@@ -953,7 +954,7 @@ function viewBacktest(){
     : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
   return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus (deels) verkocht?</div></div></div>
     ${summary}${table}
-    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de eerste verkoop van de politicus gemeld werd, ook als dat een deelverkoop was; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities waarvan de politicus nog niets verkocht heeft, staan hier niet in. Ook niet: ${D._btSameDay || 0} koopsignalen waarbij de verkoop al op dezelfde dag (meestal in hetzelfde rapport) gemeld werd als de aankoop; die kon je als volger niet volgen. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
+    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de eerste verkoop van de politicus gemeld werd, ook als dat een deelverkoop was; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities waarvan de politicus nog niets verkocht heeft, staan hier niet in. Ook niet: ${D._btSameDay || 0} koopsignalen waarbij de politicus al verkocht had vóór de aankoop gemeld werd. Toen jij de aankoop zag, was hij er al uit; die kon je als volger niet volgen. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
 }
 
 /* ================= weekoverzicht (bovenaan de nieuwspagina) ================= */
