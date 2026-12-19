@@ -975,10 +975,26 @@ function btData(){
   add('geen', 'Aankopen zonder signaal', 'ter vergelijking', rows.filter(x => !x.sig.length), true);
   return (D._bt = {rows, groups});
 }
+function btRows(){
+  if (D._btRows) return D._btRows;
+  // Aandelen met onmogelijke koersen (kapotte koershistorie, bv. > $1 miljoen per aandeel) tellen niet mee.
+  const bad = new Set(D.trades.filter(t => [t.pT, t.pM, t.pN].some(v => v && v > 1e6)).map(t => t.ticker));
+  const all = btData().rows.filter(x => x.sig.length && !bad.has(x.t.ticker));
+  // Eén regel per verkoop: meerdere aankopen vóór dezelfde verkoop worden samengevoegd.
+  // Instap = de eerste (vroegst gemelde) aankoop met een signaal.
+  const byExit = new Map();
+  all.forEach(x => { const k = x.exit.id; if (!byExit.has(k)) byExit.set(k, []); byExit.get(k).push(x); });
+  const rows = [...byExit.values()].map(list => {
+    list.sort((a, b) => a.t.mel < b.t.mel ? -1 : a.t.mel > b.t.mel ? 1 : 0);
+    const first = list[0];
+    return {...first, nBuys:list.length, sig:[...new Set(list.flatMap(x => x.sig))].sort((a, b) => sigRank(a) - sigRank(b)), strong:list.some(x => x.strong)};
+  });
+  return (D._btRows = {rows, bad:[...bad], merged:all.length - rows.length});
+}
 function viewBacktest(){
-  // Elke regel = één koopsignaal dat is afgesloten doordat de politicus volledig verkocht.
-  const rows = btData().rows.filter(x => x.sig.length)
-    .sort((a, b) => a.exit.mel < b.exit.mel ? 1 : a.exit.mel > b.exit.mel ? -1 : 0);
+  // Elke regel = één verkoop van de politicus die een eerder koopsignaal afsloot.
+  const bt = btRows();
+  const rows = bt.rows.slice().sort((a, b) => a.exit.mel < b.exit.mel ? 1 : a.exit.mel > b.exit.mel ? -1 : 0);
   const winst = rows.filter(x => x.r > 0).length;
   const gem = rows.length ? mean(rows.map(x => x.r)) : null;
   const pgB = pager('backtest', rows, 25), list = pgB.items;
@@ -996,7 +1012,7 @@ function viewBacktest(){
       <div class="c-r r">${chg(x.r)}</div></summary>
       <div class="btd">
         <div class="btd-step"><span class="pill2 koop">Koop</span>
-          <div><b>${esc(x.t.polName)}</b> kocht ${esc(x.t.range)} op ${fmtDate(x.t.tx)}<div class="sub">Gemeld op ${fmtDate(x.t.mel)} · koers toen <span class="num">${fmtMoney(x.t.pM)}</span> → hier stap je in</div></div></div>
+          <div><b>${esc(x.t.polName)}</b> kocht ${esc(x.t.range)} op ${fmtDate(x.t.tx)}<div class="sub">Gemeld op ${fmtDate(x.t.mel)} · koers toen <span class="num">${fmtMoney(x.t.pM)}</span> → hier stap je in${x.nBuys > 1 ? ` · daarna nog ${x.nBuys - 1} ${x.nBuys === 2 ? 'aankoop' : 'aankopen'} vóór deze verkoop` : ''}</div></div></div>
         <div class="btd-step"><span class="pill2 verkoop">${x.partial ? 'Deelverkoop' : 'Verkoop'}</span>
           <div><b>${esc(x.exit.polName)}</b> verkocht ${esc(x.exit.range)} op ${fmtDate(x.exit.tx)}<div class="sub">Gemeld op ${fmtDate(x.exit.mel)} · koers toen <span class="num">${fmtMoney(x.exit.pM)}</span> → hier stap je uit</div></div></div>
         <div class="btd-res"><span>Rendement volger: <span class="num">${fmtMoney(x.t.pM)}</span> → <span class="num">${fmtMoney(x.exit.pM)}</span> in ${x.days} dagen</span>${chg(x.r)}</div>
@@ -1007,7 +1023,7 @@ function viewBacktest(){
     : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
   return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus (deels) verkocht?</div></div></div>
     ${summary}${table}
-    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de eerste verkoop van de politicus gemeld werd, ook als dat een deelverkoop was; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities waarvan de politicus nog niets verkocht heeft, staan hier niet in. Ook niet: ${D._btSameDay || 0} koopsignalen waarbij de politicus al verkocht had vóór de aankoop gemeld werd. Toen jij de aankoop zag, was hij er al uit; die kon je als volger niet volgen. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
+    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de eerste verkoop van de politicus gemeld werd, ook als dat een deelverkoop was; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Kocht de politicus meerdere keren vóór dezelfde verkoop, dan is dat één regel met de eerste aankoop als instap (${bt.merged} aankopen samengevoegd). ${bt.bad.length ? `Niet meegeteld wegens kapotte koersdata: ${bt.bad.map(esc).join(', ')}. ` : ''}Posities waarvan de politicus nog niets verkocht heeft, staan hier niet in. Ook niet: ${D._btSameDay || 0} koopsignalen waarbij de politicus al verkocht had vóór de aankoop gemeld werd. Toen jij de aankoop zag, was hij er al uit; die kon je als volger niet volgen. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
 }
 
 /* ================= weekoverzicht: nu niet op de site; bewaard voor een latere e-mailcampagne ================= */
@@ -1125,7 +1141,7 @@ function render(keepScroll){
 window.addEventListener('hashchange', () => { S.pg = {}; render(); });
 
 /* ================= alleen-lezen toegang voor analyse (scripts/diag_backtest.mjs) ================= */
-window.KR_DEBUG = {get D(){ return D; }, btData, koopGroepen, verkoopSignalen};
+window.KR_DEBUG = {get D(){ return D; }, btData, btRows, koopGroepen, verkoopSignalen};
 
 /* ================= laden ================= */
 async function load(){
