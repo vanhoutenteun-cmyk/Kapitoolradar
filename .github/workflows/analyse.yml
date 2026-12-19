@@ -13,7 +13,7 @@ on:
       script:
         description: "Welke analyse"
         type: choice
-        options: [diag_backtest, diag_basis, diag_exit]
+        options: [diag_backtest, diag_basis, diag_exit, diag_verkoop]
         default: diag_backtest
 
 permissions:
