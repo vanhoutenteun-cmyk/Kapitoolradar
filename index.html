@@ -255,6 +255,16 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
 .btd-step .sub{white-space:normal}
 .btd-res{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:13px}
 
+/* ===== Pagina's ===== */
+.pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line)}
+.pg-nums{display:flex;gap:4px;align-items:center}
+.pgb{min-width:34px;height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--line-2);background:var(--panel-2);font:500 13px var(--sans);color:var(--text)}
+.pgb:hover:not([disabled]){background:var(--hover)}
+.pgb[aria-current="page"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.pgb[disabled]{opacity:.35;cursor:default}
+.pg-info{margin-left:auto;font:12px var(--mono);color:var(--dim)}
+@media (max-width:760px){.pg-info{width:100%;margin-left:0;text-align:center}.pager{justify-content:center}}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -544,11 +554,27 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
-const S = {side: store.get('kr.side', 'koop'), more: false, nf: 'alles', range: '1j'};
+const S = {side: store.get('kr.side', 'koop'), pg: {}, nf: 'alles', range: '1j'};
 const chg = v => `<span class="chg ${v == null ? 'na' : v > 0 ? 'up' : v < 0 ? 'down' : ''}">${fmtPct(v)}</span>`;
 const SIG_NL = s => s;  // signalen staan al in het Nederlands
 const sigTags = (sig, max) => !sig.length ? '<span class="dim small">–</span>'
   : `<div class="tags">${sig.slice(0, max).map(x => `<span class="tag sig">${esc(SIG_NL(x))}</span>`).join('')}${sig.length > max ? `<span class="tag">+${sig.length - max}</span>` : ''}</div>`;
+/* Pagina's: één helper voor alle lange lijsten. S.pg[key] = huidige pagina (1-based). */
+function pager(key, arr, size){
+  const pages = Math.max(1, Math.ceil(arr.length / size));
+  const cur = Math.min(Math.max(1, (S.pg && S.pg[key]) || 1), pages);
+  const items = arr.slice((cur - 1) * size, cur * size);
+  if (pages <= 1) return {items, html:''};
+  const nums = [];
+  for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - cur) <= 1) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+  const b = (n, label, dis, on) => `<button class="pgb" type="button" data-pg="${key}|${n}"${dis ? ' disabled' : ''}${on ? ' aria-current="page"' : ''}>${label}</button>`;
+  const html = `<nav class="pager" aria-label="Pagina's">
+    ${b(cur - 1, '‹ Vorige', cur === 1)}
+    <span class="pg-nums">${nums.map(n => n === '…' ? '<span class="dim">…</span>' : b(n, n, false, n === cur)).join('')}</span>
+    ${b(cur + 1, 'Volgende ›', cur === pages)}
+    <span class="pg-info">${((cur - 1) * size + 1).toLocaleString('nl-NL')}–${Math.min(cur * size, arr.length).toLocaleString('nl-NL')} van ${arr.length.toLocaleString('nl-NL')}</span></nav>`;
+  return {items, html};
+}
 const lastName = n => String(n || '').split(' ').slice(-1)[0];
 const whoList = names => names.length <= 2 ? names.map(esc).join(', ') : esc(lastName(names[0])) + ', ' + esc(lastName(names[1])) + ' +' + (names.length - 2);
 
@@ -573,7 +599,6 @@ function viewStart(){
   const wk = D.trades.filter(t => t.mel && t.mel > wkFrom);
   const kg = koopGroepen(), vs = verkoopSignalen();
   const side = S.side === 'verkoop' ? 'verkoop' : 'koop';
-  const LIM = 10;
 
   const strip = `<div class="strip">
     <div><div class="lbl">Meldingen deze week</div><div class="val">${wk.length}</div></div>
@@ -588,7 +613,8 @@ function viewStart(){
 
   let body;
   if (side === 'koop') {
-    const rows = (S.more ? kg : kg.slice(0, LIM)).map(g => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(g.tk)}">
+    const pgK = pager('sig-koop', kg, 15);
+    const rows = pgK.items.map(g => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(g.tk)}">
       <div class="c-a"><div class="tk"><b>${esc(g.tk)}</b><span>${esc(g.bedrijf)}</span></div>
         ${g.strong ? '<div style="margin-top:4px"><span class="tag strong">sterk</span></div>' : ''}</div>
       <div class="c-b"><div class="small">${g.ts.length === 1 ? esc(g.ts[0].polName) : whoList(g.pols)}</div>
@@ -598,11 +624,12 @@ function viewStart(){
       <div class="c-e r">${chg(g.latest.rM)}</div></div>`).join('');
     body = kg.length ? `<div class="tbl koop">
       <div class="tr head"><div>Aandeel</div><div>Gekocht door</div><div>Signalen</div><div class="r">Gemeld</div><div class="r">Sinds melding</div></div>
-      ${rows}${!S.more && kg.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${kg.length}</button></div>` : ''}</div>
+      ${rows}${pgK.html}</div>
       <p class="note">Aankopen met een signaal, gemeld in de laatste ${ACTIVE_DAYS} dagen en nog in bezit. Sterkste eerst. "Sinds melding" = koersverandering sinds de laatste melding, wat je als volger had kunnen halen.</p>`
       : '<div class="tbl"><div class="empty">Geen actieve koopsignalen.</div></div>';
   } else {
-    const rows = (S.more ? vs : vs.slice(0, LIM)).map(r => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(r.ticker)}">
+    const pgV = pager('sig-verk', vs, 15);
+    const rows = pgV.items.map(r => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(r.ticker)}">
       <div class="c-a"><div class="tk"><b>${esc(r.ticker)}</b><span>${esc(r.bedrijf)}</span></div>
         ${r.partial ? '<div style="margin-top:4px"><span class="tag">deels verkocht</span></div>' : ''}</div>
       <div class="c-b"><div class="small">${esc(r.polName)}</div><div class="sub">${r.partial ? 'deel verkocht' : 'verkocht'} na ${r.days} dagen</div></div>
@@ -612,7 +639,7 @@ function viewStart(){
       <div class="c-e r">${chg(r.rZ)}</div></div>`).join('');
     body = vs.length ? `<div class="tbl verk">
       <div class="tr head"><div>Aandeel</div><div>Verkocht door</div><div>Periode</div><div class="r">Gemeld</div><div class="r">Resultaat volger</div></div>
-      ${rows}${!S.more && vs.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${vs.length}</button></div>` : ''}</div>
+      ${rows}${pgV.html}</div>
       <p class="note">De politicus verkocht een aandeel dat hij met een signaal had gekocht, gemeld in de laatste ${ACTIVE_DAYS} dagen. "Resultaat volger" = koers van de melding van de aankoop tot de melding van de verkoop.</p>`
       : '<div class="tbl"><div class="empty">Geen verkopen van eerder gesignaleerde aankopen.</div></div>';
   }
@@ -621,6 +648,7 @@ function viewStart(){
 
 /* ================= stap 2b: startpagina = relevant bedrijfsnieuws ================= */
 const NEWS_DAYS = 90;   // zelfde venster als NEWS_DAYS in build_data.py
+const NEWS_MAX_AGE = 30; // berichten ouder dan een maand tonen we niet
 function nieuwsContext(){
   // Per aandeel: wat deden politici er de laatste NEWS_DAYS dagen mee?
   const from = addDays(D.ref, -NEWS_DAYS);
@@ -647,6 +675,7 @@ function viewNieuws(){
     const c = ctx.get(String(tk).toUpperCase()); if (!c || !Array.isArray(list)) return;
     list.forEach(n => {
       if (!n || !n.titel) return;
+      if (String(n.datum || '').slice(0, 10) < addDays(D.ref, -NEWS_MAX_AGE)) return;   // alleen nieuws van de laatste maand
       const key = (n.url || n.titel).toLowerCase();
       if (seen.has(key)) { const it = items.find(x => x.key === key); if (it && !it.ctx.includes(c)) it.ctx.push(c); return; }
       seen.add(key);
@@ -656,7 +685,7 @@ function viewNieuws(){
   const f = S.nf || 'alles';
   const passF = (it, k) => it.ctx.some(c => k === 'alles' || (k === 'koop' && c.koop.length) || (k === 'verkoop' && c.verkoop.length) || (k === 'signaal' && c.sig.length));
   const list = items.filter(it => passF(it, f)).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0);
-  const LIM = 25, shown = S.more ? list : list.slice(0, LIM);
+  const pgN = pager('nieuws', list, 20), shown = pgN.items;
   const cnt = k => items.filter(it => passF(it, k)).length;
 
   const ctxHtml = c => {
@@ -676,11 +705,11 @@ function viewNieuws(){
   const chips = `<div class="chips" role="group" aria-label="Filter">${[['alles', 'Alles'], ['koop', 'Gekocht'], ['verkoop', 'Verkocht'], ['signaal', 'Met koopsignaal']]
     .map(([k, l]) => `<button class="chip" type="button" data-nf="${k}" aria-pressed="${f === k}">${l} <span class="num" style="opacity:.6;font-size:11.5px">${cnt(k)}</span></button>`).join('')}</div>`;
 
-  return weekHtml() + `<div class="page-h" style="align-items:center;flex-wrap:wrap"><div><h1>Nieuws</h1>
-      <div class="small muted" style="margin-top:3px">Over bedrijven die Congresleden de laatste ${NEWS_DAYS} dagen kochten of verkochten</div></div>${chips}</div>
-    ${list.length ? `<div class="feed">${rows}${!S.more && list.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${list.length} berichten</button></div>` : ''}</div>`
+  return `<div class="page-h" style="align-items:center;flex-wrap:wrap"><div><h1>Nieuws</h1>
+      <div class="small muted" style="margin-top:3px">Nieuws van de laatste maand over bedrijven die Congresleden de laatste ${NEWS_DAYS} dagen kochten of verkochten</div></div>${chips}</div>
+    ${list.length ? `<div class="feed">${rows}${pgN.html}</div>`
       : '<div class="feed"><div class="empty">Geen nieuws gevonden voor dit filter.</div></div>'}
-    <p class="note">Nieuwste berichten eerst, maximaal 5 per bedrijf. Titels en links komen van de nieuwsbronnen zelf; Kapitoolradar beoordeelt de inhoud niet.</p>`;
+    <p class="note">Nieuwste berichten eerst, alleen van de laatste maand, maximaal 5 per bedrijf. Titels en links komen van de nieuwsbronnen zelf; Kapitoolradar beoordeelt de inhoud niet.</p>`;
 }
 
 /* ================= stap 3: aandeelpagina ================= */
@@ -790,7 +819,7 @@ function viewAandeel(tkRaw){
     ${act.some(t => t.underPol) ? `<div class="sig-item"><b class="muted">ⓘ Melding: koers onder aankoop politicus</b><p>Het aandeel staat nu lager dan toen de politicus kocht. Geen koopsignaal, wel een reden om even te kijken waarom: een koers kan ook om een goede reden gedaald zijn.</p></div>` : ''}
     ${strong ? '<div class="sig-item" style="background:var(--accent-bg)"><b style="color:var(--accent)">Waarom sterk?</b><p>Commissie-match én (insider koopt ook of overheidsopdracht na koop).</p></div>' : ''}</div>`;
 
-  const LIM = 15, list = S.more ? trades : trades.slice(0, LIM);
+  const pgT = pager('aandeel-trades', trades, 15), list = pgT.items;
   const tradesHtml = `<div class="tbl tt"><div class="sec-t" style="display:flex"><h2>Trades</h2><span class="xs muted">${trades.length} meldingen</span></div>
     <div class="tr head"><div>Gehandeld</div><div>Politicus</div><div>Type</div><div>Bedrag</div><div class="r">Gemeld</div><div class="r">Sinds melding</div></div>
     ${list.map(t => `<div class="tr">
@@ -800,7 +829,7 @@ function viewAandeel(tkRaw){
       <div class="c-b small num">${esc(t.range)}</div>
       <div class="c-m r date">${fmtShort(t.mel)}</div>
       <div class="c-e r">${t.type === 'koop' ? chg(t.rM) : '<span class="dim small">–</span>'}</div></div>`).join('')}
-    ${!S.more && trades.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${trades.length}</button></div>` : ''}</div>`;
+    ${pgT.html}</div>`;
 
   const news = (D.nieuws[tk] || D.nieuws[tkRaw] || []).filter(n => n && n.titel).slice().sort((a, b) => String(a.datum) < String(b.datum) ? 1 : -1);
   const newsHtml = `<div class="panel"><div class="sec-t"><h2>Nieuws</h2></div>${news.length ? news.map(n => `<div class="mini">
@@ -871,7 +900,7 @@ function viewPoliticus(id){
   const act = x.trades.filter(t => t.type === 'koop' && t.active && t.sig.length).sort((a, b) => b.score - a.score);
   const rondes = x.rondes.slice().sort((a, b) => a.saleTx < b.saleTx ? 1 : -1);
   const recent = x.trades.slice().sort((a, b) => (a.mel || '') < (b.mel || '') ? 1 : -1);
-  const LIM = 15;
+  const pgR = pager('pol-rondes', rondes, 15);
   const head = `<a class="back" href="#/politici" data-back>← Terug</a>
     <div class="ah"><div><h1 style="font-size:24px">${partyBadge(p.partij)}${esc(p.naam)}</h1>
       <div class="ah-meta">${esc([{D:'Democraat', R:'Republikein', I:'Onafhankelijk'}[p.partij] || '', p.staat, kamerNl(p.kamer)].filter(Boolean).join(' · '))}</div>
@@ -888,13 +917,13 @@ function viewPoliticus(id){
       <div style="min-width:0"><div class="tk"><b>${esc(t.ticker)}</b><span>${esc(t.bedrijf)}</span>${t.strong ? '<span class="tag strong">sterk</span>' : ''}</div><div class="sub">${esc(t.range)} · gemeld ${fmtShort(t.mel)} · ${t.sig.slice(0, 2).map(esc).join(', ')}</div></div>${chg(t.rM)}</div>`).join('')}</div>` : '';
   const rondHtml = `<div class="tbl rt" style="margin-bottom:16px"><div class="sec-t" style="display:flex"><h2>Afgesloten rondes</h2><span class="xs muted">koop → verkoop</span></div>
     ${rondes.length ? `<div class="tr head"><div>Aandeel</div><div>Periode</div><div class="r">Dagen</div><div class="r">Politicus</div><div class="r">Volger</div></div>
-    ${(S.more ? rondes : rondes.slice(0, LIM)).map(r => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(r.ticker)}">
+    ${pgR.items.map(r => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(r.ticker)}">
       <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(r.ticker)}</b><span>${esc(r.bedrijf)}</span></div></div>
       <div class="c-b date">${fmtShort(r.buyTx)} → ${fmtShort(r.saleTx)}${r.nBuys > 1 ? ` <span class="dim">(${r.nBuys} aankopen)</span>` : ''}</div>
       <div class="c-x r num small">${r.days}</div>
       <div class="c-x r">${chg(r.rW)}</div>
       <div class="c-z r">${chg(r.rZ)}</div><span class="c-w"></span></div>`).join('')}
-    ${!S.more && rondes.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rondes.length}</button></div>` : ''}`
+    ${pgR.html}`
       : '<div class="empty">Nog geen afgesloten rondes.</div>'}</div>`;
   const recHtml = `<div class="tbl tt"><div class="sec-t" style="display:flex"><h2>Laatste trades</h2><span class="xs muted">${recent.length} meldingen</span></div>
     <div class="tr head"><div>Gehandeld</div><div>Aandeel</div><div>Type</div><div>Bedrag</div><div class="r">Gemeld</div><div class="r">Sinds melding</div></div>
@@ -948,7 +977,7 @@ function viewBacktest(){
     .sort((a, b) => a.exit.mel < b.exit.mel ? 1 : a.exit.mel > b.exit.mel ? -1 : 0);
   const winst = rows.filter(x => x.r > 0).length;
   const gem = rows.length ? mean(rows.map(x => x.r)) : null;
-  const LIM = 25, list = S.more ? rows : rows.slice(0, LIM);
+  const pgB = pager('backtest', rows, 25), list = pgB.items;
   const summary = `<div class="strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div><div class="lbl">Afgesloten koopsignalen</div><div class="val">${rows.length}</div></div>
     <div><div class="lbl">Met winst</div><div class="val">${winst} <span class="xs muted" style="font-family:var(--sans);font-weight:400">van ${rows.length}</span></div></div>
@@ -970,14 +999,14 @@ function viewBacktest(){
         ${x.sig.length ? `<div class="sub" style="white-space:normal">Signalen bij de melding: ${x.sig.map(sg => esc(sg === 'onder koers bij melding' ? 'onder koers politicus' : sg)).join(', ')}</div>` : ''}
         <a class="lnk small" href="#/aandeel/${encodeURIComponent(x.t.ticker)}">Alles over ${esc(x.t.ticker)} →</a>
       </div></details>`).join('')}
-    ${!S.more && rows.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rows.length}</button></div>` : ''}</div>`
+    ${pgB.html}</div>`
     : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
   return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus (deels) verkocht?</div></div></div>
     ${summary}${table}
     <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de eerste verkoop van de politicus gemeld werd, ook als dat een deelverkoop was; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities waarvan de politicus nog niets verkocht heeft, staan hier niet in. Ook niet: ${D._btSameDay || 0} koopsignalen waarbij de politicus al verkocht had vóór de aankoop gemeld werd. Toen jij de aankoop zag, was hij er al uit; die kon je als volger niet volgen. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
 }
 
-/* ================= weekoverzicht (bovenaan de nieuwspagina) ================= */
+/* ================= weekoverzicht: nu niet op de site; bewaard voor een latere e-mailcampagne ================= */
 function weekData(){
   const to = D.ref, from = addDays(D.ref, -7);
   const wk = D.trades.filter(t => t.mel && t.mel > from && t.mel <= to);
@@ -1026,7 +1055,7 @@ function viewTrades(){
   const base = D.trades.filter(match);
   const cnt = {alles:base.length, koop:base.filter(t => t.type === 'koop').length}; cnt.verkoop = cnt.alles - cnt.koop;
   const rows = base.filter(t => f === 'alles' || t.type === f).sort((a, b) => (a.mel || '') < (b.mel || '') ? 1 : (a.mel || '') > (b.mel || '') ? -1 : 0);
-  const lim = S.tlim || 50, list = rows.slice(0, lim);
+  const pgX = pager('trades', rows, 50), list = pgX.items;
   const seg = `<div class="seg" role="group" aria-label="Type">${[['alles', 'Alles'], ['koop', 'Koop'], ['verkoop', 'Verkoop']].map(([k, l]) =>
     `<button type="button" data-tf="${k}" aria-pressed="${f === k}">${k === 'koop' ? '<i class="dot up"></i>' : k === 'verkoop' ? '<i class="dot down"></i>' : ''}${l} <span class="cnt">${cnt[k].toLocaleString('nl-NL')}</span></button>`).join('')}</div>`;
   return `<div class="page-h" style="flex-wrap:wrap"><div><h1>Trades</h1><div class="small muted" style="margin-top:3px">Alle aan- en verkopen van Congresleden, nieuwste melding eerst</div></div>
@@ -1041,7 +1070,7 @@ function viewTrades(){
         <div class="c-t"><span class="pill2 ${t.type}">${t.type === 'koop' ? 'Koop' : t.saleKind === 'gedeeltelijk' ? 'Deelverkoop' : 'Verkoop'}</span></div>
         <div class="c-x small num">${esc(t.range)}</div>
         <div class="c-e r">${t.type === 'koop' ? chg(t.rM) : '<span class="dim small">–</span>'}</div></div>`).join('')}
-      ${rows.length > lim ? `<div class="more"><button class="btn" type="button" data-tmore>Toon meer (${list.length.toLocaleString('nl-NL')} van ${rows.length.toLocaleString('nl-NL')})</button></div>` : ''}</div>`
+      ${pgX.html}</div>`
       : '<div class="tbl"><div class="empty">Geen trades gevonden.</div></div>'}
     <p class="note">"Sinds melding" = koersverandering sinds de melding van de aankoop. Bij verkopen staat geen percentage.</p>`;
 }
@@ -1049,19 +1078,18 @@ function viewTrades(){
 /* ================= klikken ================= */
 document.addEventListener('click', e => {
   const t = e.target;
-  const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; S.more = false; store.set('kr.side', S.side); render(true); return; }
+  const pg = t.closest('[data-pg]'); if (pg && !pg.disabled) { const [k, n] = pg.dataset.pg.split('|'); S.pg[k] = +n; render(); return; }
+  const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; S.pg = {}; store.set('kr.side', S.side); render(true); return; }
   const rg = t.closest('[data-range]'); if (rg) { S.range = rg.dataset.range; render(true); return; }
   if (t.closest('[data-back]') && history.length > 1) { e.preventDefault(); history.back(); return; }
   const cw = t.closest('[data-copyweek]'); if (cw) { copyWeek(cw); return; }
-  const tf = t.closest('[data-tf]'); if (tf) { S.tf = tf.dataset.tf; S.tlim = 50; render(true); return; }
-  if (t.closest('[data-tmore]')) { S.tlim = (S.tlim || 50) + 100; render(true); return; }
+  const tf = t.closest('[data-tf]'); if (tf) { S.tf = tf.dataset.tf; S.pg.trades = 1; render(true); return; }
   const ps = t.closest('[data-psort]'); if (ps) { S.psort = ps.dataset.psort; render(true); return; }
-  const nf = t.closest('[data-nf]'); if (nf) { S.nf = nf.dataset.nf; S.more = false; render(true); return; }
-  if (t.closest('[data-more]')) { S.more = true; render(true); return; }
+  const nf = t.closest('[data-nf]'); if (nf) { S.nf = nf.dataset.nf; S.pg.nieuws = 1; render(true); return; }
   const h = t.closest('[data-href]'); if (h) { location.hash = h.dataset.href; return; }
 });
 document.addEventListener('input', e => {
-  if (e.target.id === 'tq') { S.tq = e.target.value; S.tlim = 50; const pos = e.target.selectionStart; render(true); const el = $('#tq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } return; }
+  if (e.target.id === 'tq') { S.tq = e.target.value; S.pg.trades = 1; const pos = e.target.selectionStart; render(true); const el = $('#tq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } return; }
   if (e.target.id === 'pq') { S.pq = e.target.value; const pos = e.target.selectionStart; render(true); const el = $('#pq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('keydown', e => {
@@ -1090,7 +1118,7 @@ function render(keepScroll){
   $('#app').innerHTML = (D.sample ? `<div class="banner"><b>Voorbeelddata.</b> data.json is niet gevonden, dus je ziet fictieve politici, bedrijven en koersen.</div>` : '') + ROUTES[r.name](r.arg);
   if (!keepScroll) window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', () => { S.more = false; render(); });
+window.addEventListener('hashchange', () => { S.pg = {}; render(); });
 
 /* ================= laden ================= */
 async function load(){
