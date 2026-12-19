@@ -213,11 +213,11 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .btl .c-a{grid-area:a}.btl .c-b{grid-area:b}.btl .c-z{grid-area:z}.btl .c-x{display:none}
 }
 
-.btt .tr{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 90px 100px 90px 90px}
+.btt .tr{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 100px 120px 100px}
 @media (max-width:900px){
-  .btt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a r" "s e" "g c"}
+  .btt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a r" "s s" "g c"}
   .btt .tr.head{display:none}
-  .btt .c-a{grid-area:a}.btt .c-s{grid-area:s}.btt .c-r{grid-area:r}.btt .c-e{grid-area:e;align-self:start}.btt .c-g{grid-area:g}.btt .c-c{grid-area:c;text-align:right}
+  .btt .c-a{grid-area:a}.btt .c-s{grid-area:s}.btt .c-r{grid-area:r}.btt .c-g{grid-area:g}.btt .c-c{grid-area:c;text-align:right}
   .btt .c-g::before{content:"gegeven "}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub{display:inline;margin-left:4px}
 }
 
@@ -902,24 +902,21 @@ function viewBacktest(){
   // Elke regel = één koopsignaal dat is afgesloten doordat de politicus volledig verkocht.
   const rows = btData().rows.filter(x => x.sig.length)
     .sort((a, b) => a.t.closed.mel < b.t.closed.mel ? 1 : a.t.closed.mel > b.t.closed.mel ? -1 : 0);
-  const INLEG = 1000;
-  const eur = v => (v < 0 ? '−€' : '€') + Math.abs(Math.round(v)).toLocaleString('nl-NL');
   const winst = rows.filter(x => x.r > 0).length;
-  const totaal = rows.reduce((sum, x) => sum + INLEG * x.r / 100, 0);
+  const gem = rows.length ? mean(rows.map(x => x.r)) : null;
   const LIM = 25, list = S.more ? rows : rows.slice(0, LIM);
   const summary = `<div class="strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div><div class="lbl">Afgesloten koopsignalen</div><div class="val">${rows.length}</div></div>
     <div><div class="lbl">Met winst</div><div class="val">${winst} <span class="xs muted" style="font-family:var(--sans);font-weight:400">van ${rows.length}</span></div></div>
-    <div><div class="lbl">Samen verdiend, bij €${INLEG.toLocaleString('nl-NL')} per signaal</div><div class="val" style="color:${totaal >= 0 ? 'var(--up)' : 'var(--down)'}">${rows.length ? eur(totaal) : '–'}</div></div></div>`;
+    <div><div class="lbl">Gemiddeld resultaat per signaal</div><div class="val" style="color:${gem == null ? 'var(--dim)' : gem >= 0 ? 'var(--up)' : 'var(--down)'}">${fmtPct(gem)}</div></div></div>`;
   const table = rows.length ? `<div class="tbl btt">
-    <div class="tr head"><div>Aandeel</div><div>Koopsignaal</div><div>Signaal gegeven</div><div>Afgesloten</div><div class="r">Resultaat</div><div class="r">Op €${INLEG.toLocaleString('nl-NL')}</div></div>
-    ${list.map(x => { const v = INLEG * x.r / 100; return `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(x.t.ticker)}">
+    <div class="tr head"><div>Aandeel</div><div>Koopsignaal</div><div>Signaal gegeven</div><div>Afgesloten</div><div class="r">Resultaat</div></div>
+    ${list.map(x => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(x.t.ticker)}">
       <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(x.t.ticker)}</b><span>${esc(x.t.bedrijf)}</span></div><div class="sub">${esc(x.t.polName)}</div></div>
       <div class="c-s">${x.strong ? '<span class="tag strong">sterk</span> ' : ''}${sigTags(x.sig.map(sg => sg === 'onder koers bij melding' ? 'onder koers politicus' : sg), 2)}</div>
       <div class="c-g date">${fmtShort(x.t.mel)}</div>
       <div class="c-c date">${fmtShort(x.t.closed.mel)}<div class="sub">na ${x.days} dagen</div></div>
-      <div class="c-r r">${chg(x.r)}</div>
-      <div class="c-e r num small" style="color:${v >= 0 ? 'var(--up)' : 'var(--down)'};font-weight:600">${v >= 0 ? '+' : ''}${eur(v)}</div></div>`; }).join('')}
+      <div class="c-r r">${chg(x.r)}</div></div>`).join('')}
     ${!S.more && rows.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rows.length}</button></div>` : ''}</div>`
     : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
   return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus verkocht?</div></div></div>
