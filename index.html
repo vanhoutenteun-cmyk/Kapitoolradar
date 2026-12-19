@@ -647,8 +647,8 @@ function viewStart(){
 }
 
 /* ================= stap 2b: startpagina = relevant bedrijfsnieuws ================= */
-const NEWS_DAYS = 90;   // zelfde venster als NEWS_DAYS in build_data.py
-const NEWS_MAX_AGE = 30; // berichten ouder dan een maand tonen we niet
+const NEWS_DAYS = 30;    // alleen bedrijven waarin de laatste 30 dagen gehandeld is
+const NEWS_MAX_AGE = 7;  // alleen berichten van de laatste week
 function nieuwsContext(){
   // Per aandeel: wat deden politici er de laatste NEWS_DAYS dagen mee?
   const from = addDays(D.ref, -NEWS_DAYS);
@@ -666,13 +666,16 @@ function nieuwsContext(){
     c.lastKoop = c.koop.reduce((x, t) => !x || t.mel > x ? t.mel : x, null);
     c.lastVerk = c.verkoop.reduce((x, t) => !x || t.mel > x ? t.mel : x, null);
   });
+  // Alleen relevant als er een actief koopsignaal of een recent verkoopsignaal is (zelfde lijsten als op Signalen)
+  const koopTk = new Set(koopGroepen().map(g => g.tk)), verkTk = new Set(verkoopSignalen().map(r => r.ticker));
+  m.forEach(c => { c.koopSig = koopTk.has(c.tk); c.verkSig = verkTk.has(c.tk); });
   return m;
 }
 function viewNieuws(){
   const ctx = nieuwsContext();
   const seen = new Set(), items = [];
   Object.entries(D.nieuws).forEach(([tk, list]) => {
-    const c = ctx.get(String(tk).toUpperCase()); if (!c || !Array.isArray(list)) return;
+    const c = ctx.get(String(tk).toUpperCase()); if (!c || !(c.koopSig || c.verkSig) || !Array.isArray(list)) return;
     list.forEach(n => {
       if (!n || !n.titel) return;
       if (String(n.datum || '').slice(0, 10) < addDays(D.ref, -NEWS_MAX_AGE)) return;   // alleen nieuws van de laatste maand
@@ -683,7 +686,7 @@ function viewNieuws(){
     });
   });
   const f = S.nf || 'alles';
-  const passF = (it, k) => it.ctx.some(c => k === 'alles' || (k === 'koop' && c.koop.length) || (k === 'verkoop' && c.verkoop.length) || (k === 'signaal' && c.sig.length));
+  const passF = (it, k) => it.ctx.some(c => k === 'alles' || (k === 'koop' && c.koopSig) || (k === 'verkoop' && c.verkSig));
   const list = items.filter(it => passF(it, f)).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0);
   const pgN = pager('nieuws', list, 20), shown = pgN.items;
   const cnt = k => items.filter(it => passF(it, k)).length;
@@ -694,6 +697,7 @@ function viewNieuws(){
     if (c.verkoop.length) parts.push(`<span class="act down"><i class="dot down"></i><b>verkocht</b> door ${whoList(c.verkPols)}${c.verkoop.length > 1 ? ' (' + c.verkoop.length + '×)' : ''}</span>`);
     if (c.strong) parts.push('<span class="tag strong">sterk signaal</span>');
     else if (c.sig.length) parts.push(`<span class="tag sig">${esc(c.sig[0])}</span>`);
+    if (c.verkSig) parts.push('<span class="tag" style="color:var(--down);border-color:rgba(234,57,67,.35)">verkoopsignaal</span>');
     return `<div class="ni-ctx">${parts.join('')}</div>`;
   };
   const rows = shown.map(it => `<article class="ni">
@@ -702,14 +706,14 @@ function viewNieuws(){
         ${it.bron ? `<div class="ni-src">${esc(it.bron)}</div>` : ''}
         ${it.ctx.map(ctxHtml).join('')}</div></article>`).join('');
 
-  const chips = `<div class="chips" role="group" aria-label="Filter">${[['alles', 'Alles'], ['koop', 'Gekocht'], ['verkoop', 'Verkocht'], ['signaal', 'Met koopsignaal']]
+  const chips = `<div class="chips" role="group" aria-label="Filter">${[['alles', 'Alles'], ['koop', 'Koopsignaal'], ['verkoop', 'Verkoopsignaal']]
     .map(([k, l]) => `<button class="chip" type="button" data-nf="${k}" aria-pressed="${f === k}">${l} <span class="num" style="opacity:.6;font-size:11.5px">${cnt(k)}</span></button>`).join('')}</div>`;
 
   return `<div class="page-h" style="align-items:center;flex-wrap:wrap"><div><h1>Nieuws</h1>
-      <div class="small muted" style="margin-top:3px">Nieuws van de laatste maand over bedrijven die Congresleden de laatste ${NEWS_DAYS} dagen kochten of verkochten</div></div>${chips}</div>
+      <div class="small muted" style="margin-top:3px">Nieuws van de afgelopen week over aandelen met een actief koop- of verkoopsignaal</div></div>${chips}</div>
     ${list.length ? `<div class="feed">${rows}${pgN.html}</div>`
       : '<div class="feed"><div class="empty">Geen nieuws gevonden voor dit filter.</div></div>'}
-    <p class="note">Nieuwste berichten eerst, alleen van de laatste maand, maximaal 5 per bedrijf. Titels en links komen van de nieuwsbronnen zelf; Kapitoolradar beoordeelt de inhoud niet.</p>`;
+    <p class="note">Nieuwste berichten eerst. Alleen bedrijven met een actief koopsignaal of een recent verkoopsignaal waarin de laatste ${NEWS_DAYS} dagen gehandeld is, en alleen berichten van de laatste ${NEWS_MAX_AGE} dagen. Titels en links komen van de nieuwsbronnen zelf; Kapitoolradar beoordeelt de inhoud niet.</p>`;
 }
 
 /* ================= stap 3: aandeelpagina ================= */
