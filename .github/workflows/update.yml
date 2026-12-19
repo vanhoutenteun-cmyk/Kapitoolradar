@@ -1,10 +1,11 @@
 name: Data bijwerken
 
 # Hosting
+# - Netlify: deployt zodra de secrets NETLIFY_AUTH_TOKEN en NETLIFY_SITE_ID bestaan. Zie NETLIFY.md.
 # - Cloudflare Pages: deployt zodra de secrets CLOUDFLARE_API_TOKEN en CLOUDFLARE_ACCOUNT_ID bestaan.
-# - GitHub Pages: deployt zolang de repo-variabele HOSTING niet op "cloudflare" staat.
-#   Zet HOSTING=cloudflare (Settings > Secrets and variables > Actions > Variables) zodra
-#   kapitoolradar.nl naar Cloudflare wijst, en zet daarna GitHub Pages uit. Zie CLOUDFLARE.md.
+# - GitHub Pages: deployt zolang de repo-variabele HOSTING leeg is of op "github" staat.
+#   Zet HOSTING op "netlify" of "cloudflare" (Settings > Secrets and variables > Actions > Variables)
+#   zodra kapitoolradar.nl naar de nieuwe host wijst, en zet daarna GitHub Pages uit.
 
 on:
   schedule:
@@ -83,14 +84,26 @@ jobs:
           fi
           npx --yes wrangler@4 pages deploy site --project-name="$CF_PROJECT" --branch=main --commit-dirty=true
 
+      - name: Deploy naar Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::notice::Geen Netlify-secrets ingesteld, Netlify-deploy overgeslagen."
+            exit 0
+          fi
+          npx --yes netlify-cli deploy --dir=site --prod --no-build \
+            --site="$NETLIFY_SITE_ID" --message "Data bijwerken ${GITHUB_SHA::7}"
+
       - uses: actions/upload-pages-artifact@v3
-        if: vars.HOSTING != 'cloudflare'
+        if: vars.HOSTING == '' || vars.HOSTING == 'github'
         with:
           path: site
 
   deploy:
     needs: build
-    if: vars.HOSTING != 'cloudflare'
+    if: vars.HOSTING == '' || vars.HOSTING == 'github'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
