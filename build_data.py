@@ -879,7 +879,8 @@ def build():
     buy_tickers = sorted({t["ticker"] for t in trades if t["type"] == "koop" and t.get("soort") != "ETF"
                           and (t["meldingsdatum"] or "") >= INSIDER_SINCE})
     news_since = (TODAY - timedelta(days=NEWS_DAYS)).isoformat()
-    news_tickers = sorted({t["ticker"] for t in trades if t["type"] == "koop" and t.get("soort") != "ETF"
+    # Nieuws voor bedrijven die in de laatste NEWS_DAYS dagen gekocht óf verkocht zijn (startpagina)
+    news_tickers = sorted({t["ticker"] for t in trades if t["type"] in ("koop", "verkoop") and t.get("soort") != "ETF"
                            and (t["meldingsdatum"] or "") >= news_since})
     cijfers = fetch_module("kwartaalcijfers", buy_tickers, EARNINGS_VARIANTS, parse_earnings)
     first_buy = {}

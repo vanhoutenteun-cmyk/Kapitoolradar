@@ -94,6 +94,27 @@ main{max-width:1180px;margin:0 auto;padding:20px 20px 40px}
   .c-a{grid-area:a}.c-b{grid-area:b}.c-c{grid-area:c}.c-d{grid-area:d;align-self:start;font-size:11.5px}.c-e{grid-area:e;align-self:start}
 }
 
+/* ===== Nieuws ===== */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);font-weight:500;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.feed{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ni{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;padding:14px 16px;border-top:1px solid var(--line)}
+.ni:first-child{border-top:0}
+.ni-when{font:12px var(--mono);color:var(--dim);padding-top:3px;font-variant-numeric:tabular-nums}
+.ni-title{font-size:15px;font-weight:600;line-height:1.35;text-decoration:none;color:var(--text)}
+a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
+.ni-src{font-size:12px;color:var(--dim);margin-top:3px}
+.ni-ctx{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:9px;font-size:12.5px;color:var(--muted)}
+.tkbtn{font:600 12.5px var(--mono);padding:3px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--text)}
+.tkbtn:hover{border-color:var(--muted)}
+.act{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.act.up b{color:var(--up);font-weight:600}.act.down b{color:var(--down);font-weight:600}
+@media (max-width:760px){
+  .ni{grid-template-columns:1fr;gap:4px}
+  .ni-when{padding-top:0}
+}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -108,7 +129,8 @@ main{max-width:1180px;margin:0 auto;padding:20px 20px 40px}
 <header class="top"><div class="top-in">
   <a class="brand" href="#/"><i></i>Kapitoolradar</a>
   <nav class="nav" id="nav" aria-label="Hoofdmenu">
-    <a href="#/" data-route="start">Signalen</a>
+    <a href="#/" data-route="start">Nieuws</a>
+    <a href="#/signalen" data-route="signalen">Signalen</a>
     <a href="#/trades" data-route="trades">Trades</a>
     <a href="#/politici" data-route="politici">Politici</a>
     <a href="#/week" data-route="week">Week</a>
@@ -202,7 +224,9 @@ function makeSample(){
     insiderstat[t[0]] = q;
     const c = []; for (let i = -6; i <= 1; i++) { const d = addDays(end, i * 91 + 5 + Math.floor(r() * 20)); const e = 1 + r() * 2; c.push({datum:d, eps: d < end ? Math.round(e * 100) / 100 : null, epsVerwacht: Math.round((e - .1 + r() * .2) * 100) / 100, omzet:null, omzetVerwacht:null}); }
     cijfers[t[0]] = c;
-    nieuws[t[0]] = [{titel:'Voorbeeldnieuws: ' + t[1] + ' publiceert update over orders', bron:'voorbeeldbron', datum:addDays(end, -3), url:''}, {titel:'Voorbeeldnieuws: sector ' + t[2] + ' in beweging', bron:'voorbeeldbron', datum:addDays(end, -9), url:''}];
+    const NT = ['{b} meldt hogere orderinstroom dan verwacht', 'Analisten verhogen koersdoel voor {b}', '{b} sluit meerjarig contract met overheidsinstantie', '{b} kondigt aandeleninkoop aan', 'CEO van {b} verkoopt deel van belang', 'Sector {s}: wat betekent de nieuwe begroting?', '{b} verlaagt jaarverwachting na zwak kwartaal', 'Toezichthouder opent onderzoek naar {b}'];
+    const BR = ['Reuters', 'Bloomberg', 'MarketWatch', 'Seeking Alpha', 'Barron\'s', 'CNBC'];
+    nieuws[t[0]] = Array.from({length: 2 + Math.floor(r() * 4)}, () => ({titel:'Voorbeeld: ' + pick(NT).replace('{b}', t[1]).replace('{s}', t[2]), bron:pick(BR), datum:addDays(end, -Math.floor(r() * 30)), url:''}));
   });
   trades.forEach(tr => {
     if (tr.type !== 'koop') { delete tr._ri; return; }
@@ -379,7 +403,7 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
-const S = {side: store.get('kr.side', 'koop'), more: false};
+const S = {side: store.get('kr.side', 'koop'), more: false, nf: 'alles'};
 const chg = v => `<span class="chg ${v == null ? 'na' : v > 0 ? 'up' : v < 0 ? 'down' : ''}">${fmtPct(v)}</span>`;
 const SIG_NL = s => s;  // signalen staan al in het Nederlands
 const sigTags = (sig, max) => !sig.length ? '<span class="dim small">–</span>'
@@ -454,10 +478,75 @@ function viewStart(){
   return strip + `<div class="page-h"><h1>Signalen</h1>${seg}</div>` + body;
 }
 
+/* ================= stap 2b: startpagina = relevant bedrijfsnieuws ================= */
+const NEWS_DAYS = 90;   // zelfde venster als NEWS_DAYS in build_data.py
+function nieuwsContext(){
+  // Per aandeel: wat deden politici er de laatste NEWS_DAYS dagen mee?
+  const from = addDays(D.ref, -NEWS_DAYS);
+  const m = new Map();
+  D.trades.filter(t => t.mel && t.mel >= from).forEach(t => {
+    if (!m.has(t.ticker)) m.set(t.ticker, {tk:t.ticker, bedrijf:t.bedrijf, koop:[], verkoop:[]});
+    m.get(t.ticker)[t.type].push(t);
+  });
+  m.forEach(c => {
+    c.koopPols = [...new Set(c.koop.map(t => t.polName))];
+    c.verkPols = [...new Set(c.verkoop.map(t => t.polName))];
+    const act = c.koop.filter(t => t.active && t.sig.length);
+    c.strong = act.some(t => t.strong);
+    c.sig = [...new Set(act.flatMap(t => t.sig))].sort((a, b) => sigRank(a) - sigRank(b));
+    c.lastKoop = c.koop.reduce((x, t) => !x || t.mel > x ? t.mel : x, null);
+    c.lastVerk = c.verkoop.reduce((x, t) => !x || t.mel > x ? t.mel : x, null);
+  });
+  return m;
+}
+function viewNieuws(){
+  const ctx = nieuwsContext();
+  const seen = new Set(), items = [];
+  Object.entries(D.nieuws).forEach(([tk, list]) => {
+    const c = ctx.get(String(tk).toUpperCase()); if (!c || !Array.isArray(list)) return;
+    list.forEach(n => {
+      if (!n || !n.titel) return;
+      const key = (n.url || n.titel).toLowerCase();
+      if (seen.has(key)) { const it = items.find(x => x.key === key); if (it && !it.ctx.includes(c)) it.ctx.push(c); return; }
+      seen.add(key);
+      items.push({key, titel:n.titel, bron:n.bron || '', datum:String(n.datum || '').slice(0, 10), url:n.url || '', ctx:[c]});
+    });
+  });
+  const f = S.nf || 'alles';
+  const passF = (it, k) => it.ctx.some(c => k === 'alles' || (k === 'koop' && c.koop.length) || (k === 'verkoop' && c.verkoop.length) || (k === 'signaal' && c.sig.length));
+  const list = items.filter(it => passF(it, f)).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0);
+  const LIM = 25, shown = S.more ? list : list.slice(0, LIM);
+  const cnt = k => items.filter(it => passF(it, k)).length;
+
+  const ctxHtml = c => {
+    const parts = [`<button class="tkbtn" type="button" data-href="#/aandeel/${encodeURIComponent(c.tk)}">${esc(c.tk)}</button>`];
+    if (c.koop.length) parts.push(`<span class="act up"><i class="dot up"></i><b>gekocht</b> door ${whoList(c.koopPols)}${c.koop.length > 1 ? ' (' + c.koop.length + '×)' : ''}</span>`);
+    if (c.verkoop.length) parts.push(`<span class="act down"><i class="dot down"></i><b>verkocht</b> door ${whoList(c.verkPols)}${c.verkoop.length > 1 ? ' (' + c.verkoop.length + '×)' : ''}</span>`);
+    if (c.strong) parts.push('<span class="tag strong">sterk signaal</span>');
+    else if (c.sig.length) parts.push(`<span class="tag sig">${esc(c.sig[0])}</span>`);
+    return `<div class="ni-ctx">${parts.join('')}</div>`;
+  };
+  const rows = shown.map(it => `<article class="ni">
+      <div class="ni-when">${esc(fmtShort(it.datum))}</div>
+      <div>${it.url ? `<a class="ni-title" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.titel)}</a>` : `<span class="ni-title">${esc(it.titel)}</span>`}
+        ${it.bron ? `<div class="ni-src">${esc(it.bron)}</div>` : ''}
+        ${it.ctx.map(ctxHtml).join('')}</div></article>`).join('');
+
+  const chips = `<div class="chips" role="group" aria-label="Filter">${[['alles', 'Alles'], ['koop', 'Gekocht'], ['verkoop', 'Verkocht'], ['signaal', 'Met koopsignaal']]
+    .map(([k, l]) => `<button class="chip" type="button" data-nf="${k}" aria-pressed="${f === k}">${l} <span class="num" style="opacity:.6;font-size:11.5px">${cnt(k)}</span></button>`).join('')}</div>`;
+
+  return `<div class="page-h" style="align-items:center;flex-wrap:wrap"><div><h1>Nieuws</h1>
+      <div class="small muted" style="margin-top:3px">Over bedrijven die Congresleden de laatste ${NEWS_DAYS} dagen kochten of verkochten</div></div>${chips}</div>
+    ${list.length ? `<div class="feed">${rows}${!S.more && list.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${list.length} berichten</button></div>` : ''}</div>`
+      : '<div class="feed"><div class="empty">Geen nieuws gevonden voor dit filter.</div></div>'}
+    <p class="note">Nieuwste berichten eerst, maximaal 5 per bedrijf. Titels en links komen van de nieuwsbronnen zelf; Kapitoolradar beoordeelt de inhoud niet.</p>`;
+}
+
 /* ================= klikken ================= */
 document.addEventListener('click', e => {
   const t = e.target;
   const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; S.more = false; store.set('kr.side', S.side); render(true); return; }
+  const nf = t.closest('[data-nf]'); if (nf) { S.nf = nf.dataset.nf; S.more = false; render(true); return; }
   if (t.closest('[data-more]')) { S.more = true; render(true); return; }
   const h = t.closest('[data-href]'); if (h) { location.hash = h.dataset.href; return; }
 });
@@ -467,7 +556,8 @@ document.addEventListener('keydown', e => {
 
 /* ================= routes ================= */
 const ROUTES = {
-  start:    () => viewStart(),
+  start:    () => viewNieuws(),
+  signalen: () => viewStart(),
   trades:   () => placeholder('Trades', 'Stap 5: alle meldingen, met zoeken en filteren.'),
   politici: () => placeholder('Politici', 'Stap 4: overzicht van alle Congresleden met trades.'),
   week:     () => placeholder('Weekoverzicht', 'Stap 6: de opvallendste aankopen van de week, met tekst om te delen.'),
