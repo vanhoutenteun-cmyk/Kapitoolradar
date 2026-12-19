@@ -1,0 +1,46 @@
+name: Cloudflare-setup (fase 1)
+
+# Handmatig starten: Actions > Cloudflare-setup (fase 1) > Run workflow, en kies een stap.
+# Volgorde: status -> zone -> access -> pages -> (nameservers omgezet) -> domein. Zie CLOUDFLARE.md.
+# Secrets: CLOUDFLARE_SETUP_TOKEN (tijdelijk, ruime rechten), CLOUDFLARE_ACCOUNT_ID, CF_ACCESS_EMAILS.
+# De repo is publiek, dus de logs ook. Het script print geen e-mailadressen.
+
+on:
+  workflow_dispatch:
+    inputs:
+      stap:
+        description: "Welke stap"
+        type: choice
+        options: [status, zone, access, pages, domein]
+        default: status
+      team:
+        description: "Teamnaam voor Zero Trust (alleen bij 'access', wordt <team>.cloudflareaccess.com)"
+        type: string
+        default: kapitoolradar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-setup
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Stap ${{ inputs.stap }}
+        env:
+          CF_SETUP_TOKEN: ${{ secrets.CLOUDFLARE_SETUP_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ACCESS_EMAILS: ${{ secrets.CF_ACCESS_EMAILS }}
+          CF_TEAM: ${{ inputs.team }}
+          STAP: ${{ inputs.stap }}
+        run: python scripts/cloudflare_setup.py "$STAP"

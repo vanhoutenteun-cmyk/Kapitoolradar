@@ -6,6 +6,42 @@ Cloudflare-dashboard en in GitHub moeten gebeuren. Menunamen in het dashboard ku
 
 Zolang stap 6 niet gedaan is, blijft GitHub Pages gewoon deployen en blijft de huidige site werken.
 
+## Snelle route: setup-workflow
+
+`.github/workflows/cloudflare-setup.yml` doet stap 1, 3 en 5 via de Cloudflare-API
+(script: `scripts/cloudflare_setup.py`). Werkwijze:
+
+1. Maak een Cloudflare-account (als dat er nog niet is) en zoek je account-ID op.
+2. Maak een **tijdelijk setup-token**: My Profile > API Tokens > Create Token > Custom token, met:
+   - Account > Access: Organizations, Identity Providers, and Groups > Edit
+   - Account > Access: Apps and Policies > Edit
+   - Account > Cloudflare Pages > Edit
+   - Zone > Zone > Edit en Zone > DNS > Edit, met Zone Resources "All zones from an account" (jouw account)
+   Mogelijk is voor het aanmaken van een zone nog een extra recht nodig; de workflow meldt dat dan.
+3. GitHub-secrets (Settings > Secrets and variables > Actions):
+   - `CLOUDFLARE_SETUP_TOKEN`: het setup-token
+   - `CLOUDFLARE_ACCOUNT_ID`: het account-ID
+   - `CF_ACCESS_EMAILS`: testers, gescheiden door komma's (jezelf eerst). Staat bewust in een secret,
+     omdat de logs van deze publieke repo voor iedereen leesbaar zijn.
+   Zet `CLOUDFLARE_API_TOKEN` nog **niet**: zodra dat bestaat, deployt de dagelijkse run naar Cloudflare.
+4. Actions > Cloudflare-setup (fase 1) > Run workflow, achtereenvolgens met:
+   - `status`: laat zien wat er al staat, verandert niets.
+   - `zone`: voegt kapitoolradar.nl toe, importeert de DNS-records en toont de nameservers.
+     Controleer de MX/TXT-records in de log en zet daarna zelf de nameservers om bij je registrar.
+   - `access`: Zero Trust-organisatie, One-time PIN, policy en Access-applicatie voor alle vier de hostnamen.
+     Lukt de organisatie niet via de API, dan zegt de log dat je die eenmalig in het dashboard moet aanmaken.
+   - `pages`: maakt het Pages-project aan. Weigert als Access pages.dev nog niet afschermt.
+5. Maak nu het deploy-token (stap 2 hieronder, alleen Pages Edit), zet het als `CLOUDFLARE_API_TOKEN`
+   en start "Data bijwerken" met de hand. Test `https://kapitoolradar.pages.dev` in een privévenster.
+6. Zodra Cloudflare de zone actief meldt (na het omzetten van de nameservers): `domein`.
+   Dat verwijdert de oude GitHub Pages-records (A 185.199.108-111.153, CNAME naar github.io),
+   maakt CNAME-records naar kapitoolradar.pages.dev en koppelt beide domeinen aan het project.
+7. Daarna stap 6 en 7 hieronder (HOSTING=cloudflare, GitHub Pages uit, testen).
+8. Verwijder het setup-token in Cloudflare en het secret `CLOUDFLARE_SETUP_TOKEN` in GitHub.
+   Testers toevoegen kan later in het dashboard, of door `CF_ACCESS_EMAILS` aan te passen en `access` opnieuw te draaien.
+
+De handmatige stappen hieronder blijven gelden als terugval.
+
 ## 1. Domein naar Cloudflare
 1. Maak een Cloudflare-account en voeg `kapitoolradar.nl` toe (Free-plan).
 2. Controleer de geïmporteerde DNS-records. Neem vooral MX/TXT-records over als je mail op het domein gebruikt.
