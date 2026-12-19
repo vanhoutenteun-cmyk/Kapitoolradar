@@ -213,12 +213,12 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .btl .c-a{grid-area:a}.btl .c-b{grid-area:b}.btl .c-z{grid-area:z}.btl .c-x{display:none}
 }
 
-.btt .tr{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 100px 120px 100px}
+.btt .tr{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 100px 130px 100px}
 @media (max-width:900px){
   .btt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a r" "s s" "g c"}
   .btt .tr.head{display:none}
   .btt .c-a{grid-area:a}.btt .c-s{grid-area:s}.btt .c-r{grid-area:r}.btt .c-g{grid-area:g}.btt .c-c{grid-area:c;text-align:right}
-  .btt .c-g::before{content:"gegeven "}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub{display:inline;margin-left:4px}
+  .btt .c-g::before{content:"gegeven "}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub,.btt .c-c .xs{display:inline;margin-left:4px}
 }
 
 /* ===== Weekoverzicht (op nieuwspagina) ===== */
@@ -907,8 +907,14 @@ const BT_LABEL = [['commissie-match', 'Commissie-match'], ['insider koopt ook', 
 function btData(){
   if (D._bt) return D._bt;
   // Eén regel per aankoop die later volledig verkocht is. Signalen = wat bekend was op het moment van de melding (sigHist).
-  const rows = D.trades.filter(t => t.type === 'koop' && t.closed && t.closed.saleKind !== 'gedeeltelijk' && t.pM && t.closed.pM && t.mel && t.closed.mel && t.closed.mel >= t.mel)
-    .map(t => ({t, r:pct(t.pM, t.closed.pM), days:daysBetween(t.mel, t.closed.mel), sig:t.sigHist || [], strong:!!t.strongHist}));
+  // Afgesloten bij de eerste verkoop na de aankoop: een deelverkoop of de volledige verkoop.
+  const exitOf = t => {
+    const sales = (t.rounds || []).map(r => r.sale).concat(t.closed ? [t.closed] : [])
+      .filter(x => x && x.mel && x.pM && t.mel && x.mel >= t.mel);
+    return sales.sort((a, b) => a.mel < b.mel ? -1 : a.mel > b.mel ? 1 : 0)[0] || null;
+  };
+  const rows = D.trades.filter(t => t.type === 'koop' && t.pM && t.mel).map(t => ({t, exit:exitOf(t)})).filter(x => x.exit)
+    .map(({t, exit}) => ({t, exit, partial:exit.saleKind === 'gedeeltelijk', r:pct(t.pM, exit.pM), days:daysBetween(t.mel, exit.mel), sig:t.sigHist || [], strong:!!t.strongHist}));
   const groups = [];
   const add = (key, label, desc, list, base) => {
     const v = list.map(x => x.r);
@@ -923,7 +929,7 @@ function btData(){
 function viewBacktest(){
   // Elke regel = één koopsignaal dat is afgesloten doordat de politicus volledig verkocht.
   const rows = btData().rows.filter(x => x.sig.length)
-    .sort((a, b) => a.t.closed.mel < b.t.closed.mel ? 1 : a.t.closed.mel > b.t.closed.mel ? -1 : 0);
+    .sort((a, b) => a.exit.mel < b.exit.mel ? 1 : a.exit.mel > b.exit.mel ? -1 : 0);
   const winst = rows.filter(x => x.r > 0).length;
   const gem = rows.length ? mean(rows.map(x => x.r)) : null;
   const LIM = 25, list = S.more ? rows : rows.slice(0, LIM);
@@ -937,13 +943,13 @@ function viewBacktest(){
       <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(x.t.ticker)}</b><span>${esc(x.t.bedrijf)}</span></div><div class="sub">${esc(x.t.polName)}</div></div>
       <div class="c-s">${x.strong ? '<span class="tag strong">sterk</span> ' : ''}${sigTags(x.sig.map(sg => sg === 'onder koers bij melding' ? 'onder koers politicus' : sg), 2)}</div>
       <div class="c-g date">${fmtShort(x.t.mel)}</div>
-      <div class="c-c date">${fmtShort(x.t.closed.mel)}<div class="sub">na ${x.days} dagen</div></div>
+      <div class="c-c date">${fmtShort(x.exit.mel)}<div class="sub">na ${x.days} dagen</div>${x.partial ? '<div class="xs" style="color:var(--accent);margin-top:1px">deels verkocht</div>' : ''}</div>
       <div class="c-r r">${chg(x.r)}</div></div>`).join('')}
     ${!S.more && rows.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rows.length}</button></div>` : ''}</div>`
     : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
-  return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus verkocht?</div></div></div>
+  return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus (deels) verkocht?</div></div></div>
     ${summary}${table}
-    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de volledige verkoop gemeld werd; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities die nog open zijn of maar deels verkocht, staan hier niet in. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
+    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de eerste verkoop van de politicus gemeld werd, ook als dat een deelverkoop was; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities waarvan de politicus nog niets verkocht heeft, staan hier niet in. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
 }
 
 /* ================= weekoverzicht (bovenaan de nieuwspagina) ================= */
