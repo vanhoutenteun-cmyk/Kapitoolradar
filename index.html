@@ -101,6 +101,11 @@ main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
 .srow:hover,.trow.click:hover,.prow:hover{background:var(--surface-3)}
 .srow:focus-visible,.trow:focus-visible,.prow:focus-visible,.wcard:focus-visible,.mini-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .num-col{text-align:right}
+.srow.head{cursor:default;padding-top:10px;padding-bottom:8px}.srow.head:hover{background:none}.srow.head .r{text-align:right}
+.sgroup>summary{list-style:none}.sgroup>summary::-webkit-details-marker{display:none}
+.sgroup[open]>summary{background:var(--surface-3)}.sgroup[open] .sg-open{display:inline-block;transform:rotate(180deg)}
+.srow.sub{padding-left:32px;background:var(--surface-3)}
+@media (min-width:761px){#p-nieuw .srow .num-col .xs{display:none}}
 .num-col .xs{display:block;margin-bottom:4px}
 .tlist{overflow:hidden}
 .trow{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(170px,1.5fr) 110px 130px 96px 96px minmax(150px,1.4fr);
@@ -174,6 +179,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
   .wcards .wcard{flex:0 0 210px}
   .srow{grid-template-columns:1fr 1fr;grid-template-areas:"main main" "p j";row-gap:10px}
   .srow .s-main{grid-area:main}.srow .s-p{grid-area:p}.srow .s-j{grid-area:j}
+  .srow.head{display:none}.srow.sub{padding-left:16px}
   .num-col{text-align:left;background:var(--surface-3);border-radius:8px;padding:6px 10px}
   .num-col .pct{padding:0;background:transparent}
   .trow{grid-template-columns:1fr 1fr;grid-template-areas:"trade trade" "pol amt" "dates dates" "p j" "sig sig";row-gap:6px;padding:14px}
@@ -678,13 +684,41 @@ function renderNieuw(){
         <div style="display:flex;justify-content:space-between;align-items:center" class="small"><span class="muted">jij, vanaf zichtbaar</span>${pctEl(t.rM)}</div></div>`).join('')}</div>`
       : '<div class="card pad small muted">Geen nieuwe trades van wat je volgt in deze periode.</div>';
 
-  const sHtml = active.length ? active.slice(0, 10).map(t => `<div class="srow" role="button" tabindex="0" data-trade="${t.id}">
-      <div class="s-main" style="min-width:0">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${t.strong ? '<span class="pill strong">sterk</span>' : ''}<b>${esc(t.ticker)}</b><span class="small muted">${esc(t.bedrijf)}</span>${t.soort !== 'Aandeel' ? `<span class="pill">${esc(t.soort)}</span>` : ''}</div>
-        <div class="small muted">${esc(t.polName)} kocht ${esc(t.range)} · gemeld ${fmtShort(t.mel)} · ${esc(t.status)}</div>
-        <div style="margin-top:6px">${sigPills(t.sig, 3)}</div></div>
+  // Eén regel per aandeel: meerdere aankopen van hetzelfde aandeel worden samengevoegd.
+  const byTic = new Map();
+  active.forEach(t => { if (!byTic.has(t.ticker)) byTic.set(t.ticker, []); byTic.get(t.ticker).push(t); });
+  const sGroups = [...byTic.values()];   // volgorde = sterkste trade per aandeel eerst (active is al gesorteerd)
+  const sLim = S.lim.nieuw || 5;
+  const subRow = t => `<div class="srow sub" role="button" tabindex="0" data-trade="${t.id}">
+      <div class="s-main" style="min-width:0"><div class="small"><b>${esc(t.polName)}</b> kocht ${esc(t.range)}</div>
+        <div class="xs muted">gemeld ${fmtShort(t.mel)} · ${esc(t.status)}</div></div>
       <div class="num-col s-p"><span class="xs muted">Politicus</span>${pctEl(t.rT)}</div>
-      <div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(t.rM)}</div></div>`).join('')
+      <div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(t.rM)}</div></div>`;
+  const groupRow = ts => {
+    const t = ts[0];                                   // sterkste signaal van dit aandeel
+    const latest = ts.reduce((m, x) => x.mel > m.mel ? x : m, ts[0]);
+    const pols = [...new Set(ts.map(x => x.polName))];
+    const sig = [...new Set(ts.flatMap(x => x.sig))];
+    const head = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ts.some(x => x.strong) ? '<span class="pill strong">sterk</span>' : ''}<b>${esc(t.ticker)}</b><span class="small muted">${esc(t.bedrijf)}</span>${t.soort !== 'Aandeel' ? `<span class="pill">${esc(t.soort)}</span>` : ''}</div>`;
+    if (ts.length === 1) return `<div class="srow" role="button" tabindex="0" data-trade="${t.id}">
+      <div class="s-main" style="min-width:0">${head}
+        <div class="small muted">${esc(t.polName)} kocht ${esc(t.range)} · gemeld ${fmtShort(t.mel)} · ${esc(t.status)}</div>
+        <div style="margin-top:6px">${sigPills(sig, 3)}</div></div>
+      <div class="num-col s-p"><span class="xs muted">Politicus</span>${pctEl(t.rT)}</div>
+      <div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(t.rM)}</div></div>`;
+    const wie = pols.length === 1 ? esc(pols[0]) : pols.length + ' politici';
+    return `<details class="sgroup"><summary class="srow">
+      <div class="s-main" style="min-width:0">${head}
+        <div class="small muted">${ts.length} aankopen door ${wie} · laatste melding ${fmtShort(latest.mel)} <span class="sg-open">▾</span></div>
+        <div style="margin-top:6px">${sigPills(sig, 3)}</div></div>
+      <div class="num-col s-p"><span class="xs muted">Politicus</span>${pctEl(latest.rT)}</div>
+      <div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(latest.rM)}</div></summary>
+      ${ts.slice().sort((a, b) => a.mel < b.mel ? 1 : -1).map(subRow).join('')}</details>`;
+  };
+  const sHtml = sGroups.length
+    ? `<div class="srow head"><div class="xs muted">Aandeel</div><div class="xs muted r">Politicus</div><div class="xs muted r">Jij</div></div>`
+      + sGroups.slice(0, sLim).map(groupRow).join('')
+      + (sGroups.length > sLim ? `<div class="more" style="padding:10px 16px"><button class="btn" type="button" data-more="nieuw">Toon alle ${sGroups.length} aandelen</button></div>` : '')
     : '<div class="empty">Geen actieve koopsignalen.</div>';
 
   $('#p-nieuw').innerHTML = `
@@ -692,12 +726,12 @@ function renderNieuw(){
       <div><h1>Nieuw</h1><p class="muted" style="margin:4px 0 0">${esc(periodLabel)}: <b style="color:var(--text)">${fresh.length} nieuwe meldingen</b>${watched.length ? `, waarvan ${watched.length} van wat je volgt` : ''}.</p></div>
       <div class="chips" role="group" aria-label="Periode">${[['last', 'Sinds vorig bezoek'], ['7', '7 dagen'], ['30', '30 dagen']].map(o => `<button class="chip" type="button" data-nperiod="${o[0]}" aria-pressed="${S.nperiod === o[0]}">${o[1]}</button>`).join('')}</div>
     </div>
-    <section style="margin-bottom:24px"><div class="sec-h"><h2>Uit je volglijst</h2><button class="linkbtn" type="button" data-tab="volglijst">Volglijst</button></div>${wHtml}</section>
+    ${S.watch.pol.length || S.watch.tic.length ? `<section style="margin-bottom:24px"><div class="sec-h"><h2>Uit je volglijst</h2><button class="linkbtn" type="button" data-tab="volglijst">Volglijst</button></div>${wHtml}</section>` : ''}
     <div class="cols">
       <section class="col-main">
-        <div class="sec-h"><h2>Actieve koopsignalen <span class="small muted" style="font-weight:400">· gemeld in de laatste ${ACTIVE_DAYS} dagen, nog in bezit, sterkste eerst (${active.length})</span></h2><button class="linkbtn" type="button" data-goto-signals>Alle in Trades</button></div>
+        <div class="sec-h"><h2>Actieve koopsignalen <span class="small muted" style="font-weight:400">· ${byTic.size} aandelen, ${active.length} aankopen</span></h2><button class="linkbtn" type="button" data-goto-signals>Alle in Trades</button></div>
         <div class="card" style="overflow:hidden">${sHtml}
-          <div class="small muted" style="padding:12px 16px"><b style="color:var(--text)">Sterk</b> = commissie-match én (insider koopt ook, onder koers politicus of overheidsopdracht na koop). Een signaal blijft ${ACTIVE_DAYS} dagen na de melding actief. Verkoopt de politicus eerder, dan komt het bij “Vervallen signalen”.</div></div>
+          <div class="small muted" style="padding:12px 16px">Aankopen van de laatste ${ACTIVE_DAYS} dagen die nog in bezit zijn, sterkste eerst. Bij meerdere aankopen tonen de percentages de laatste melding; klik om ze allemaal te zien. <b style="color:var(--text)">Sterk</b> = commissie-match én (insider koopt ook, onder koers politicus of overheidsopdracht na koop).</div></div>
       </section>
       <aside class="col-side">
         <div class="card pad"><div class="sec-h" style="margin:0"><h3>Weekoverzicht</h3><button class="btn" type="button" data-week style="min-height:38px">Bekijk en kopieer</button></div><p class="small muted" style="margin:6px 0 0">De opvallendste aankopen van de afgelopen 7 dagen, met een tekst die je kunt delen.</p></div>
