@@ -3,327 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0e11">
 <title>Kapitoolradar</title>
 <style>
+/* ===== Basis: donker, compact, cijfers in vaste breedte ===== */
 :root{
-  --bg:#f5f6f8;--surface:#ffffff;--surface-2:#eef0f3;--surface-3:#f5f6f8;--border:#dde1e6;--line:#eceef1;
-  --text:#151a21;--muted:#566170;--accent:#2a56c6;--accent-bg:#eef2fc;--accent-text:#1d3f96;
-  --pos:#126b34;--pos-bg:#e3f2e8;--neg:#b0261c;--neg-bg:#fbe9e7;
-  --koop:#2a56c6;--koop-bg:#e6ecfa;--verk:#934606;--verk-bg:#fbeee2;--verk-bar:#b85a0a;
-  --sig:#7a4a00;--sig-bg:#fdf1dc;--star:#c98a00;--strong-bg:#151a21;--strong:#ffffff;
-  --shadow:0 1px 2px rgba(15,20,30,.06);color-scheme:light;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e1115;--surface:#161a20;--surface-2:#222831;--surface-3:#1b2027;--border:#2a313b;--line:#232a33;
-    --text:#e6e9ed;--muted:#9ba5b3;--accent:#86a8ff;--accent-bg:#1c2640;--accent-text:#b7c9ff;
-    --pos:#5fcf8a;--pos-bg:rgba(95,207,138,.13);--neg:#ff8a7e;--neg-bg:rgba(255,138,126,.13);
-    --koop:#86a8ff;--koop-bg:rgba(134,168,255,.15);--verk:#f2a55a;--verk-bg:rgba(242,165,90,.15);--verk-bar:#f2a55a;
-    --sig:#f5c26b;--sig-bg:rgba(245,194,107,.14);--star:#f5c542;--strong-bg:#e6e9ed;--strong:#0e1115;
-    --shadow:none;color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1115;--surface:#161a20;--surface-2:#222831;--surface-3:#1b2027;--border:#2a313b;--line:#232a33;
-  --text:#e6e9ed;--muted:#9ba5b3;--accent:#86a8ff;--accent-bg:#1c2640;--accent-text:#b7c9ff;
-  --pos:#5fcf8a;--pos-bg:rgba(95,207,138,.13);--neg:#ff8a7e;--neg-bg:rgba(255,138,126,.13);
-  --koop:#86a8ff;--koop-bg:rgba(134,168,255,.15);--verk:#f2a55a;--verk-bg:rgba(242,165,90,.15);--verk-bar:#f2a55a;
-  --sig:#f5c26b;--sig-bg:rgba(245,194,107,.14);--star:#f5c542;--strong-bg:#e6e9ed;--strong:#0e1115;
-  --shadow:none;color-scheme:dark;
+  --bg:#0b0e11; --panel:#12161c; --panel-2:#171c23; --hover:#1c222a; --line:#222a33; --line-2:#2c3540;
+  --text:#e7eaee; --muted:#8b95a3; --dim:#5d6672;
+  --up:#16c784; --up-bg:rgba(22,199,132,.12); --down:#ea3943; --down-bg:rgba(234,57,67,.12);
+  --accent:#f0b90b; --accent-bg:rgba(240,185,11,.12); --info:#4c8dff;
+  --r:10px; --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
-button,select,input{font:inherit;color:inherit}
-a{color:var(--accent)}
-h1{margin:0;font-size:28px;letter-spacing:-.02em}
-h2{margin:0;font-size:17px}
-h3{margin:0;font-size:15px}
-.muted{color:var(--muted)}.small{font-size:13px}.xs{font-size:12px}
-.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
-.top-in{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:20px}
-.brand{font-weight:700;font-size:17px;white-space:nowrap}
-.tabs{display:flex;gap:4px}
-.tab{display:flex;align-items:center;gap:6px;border:0;background:none;padding:9px 14px;border-radius:8px;color:var(--muted);cursor:pointer;min-height:40px}
-.tab svg{width:20px;height:20px;flex:none}
-.tab:hover{color:var(--text)}
-.tab[aria-selected="true"]{background:var(--surface-2);color:var(--text);font-weight:600}
-.top-r{margin-left:auto;display:flex;align-items:center;gap:10px}
-.iconbtn{width:40px;height:40px;border-radius:999px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--muted);font-weight:700}
-.iconbtn svg{width:18px;height:18px}
-.iconbtn:hover{color:var(--text)}
-main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
-.banner{max-width:1200px;margin:12px auto 0;padding:0 16px}
-.banner div{background:var(--sig-bg);color:var(--sig);border-radius:10px;padding:10px 14px;font-size:14px}
-.panel[hidden]{display:none}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
-.pad{padding:16px}
-.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px}
-.pill{display:inline-block;font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
-.pill.sig{background:var(--sig-bg);color:var(--sig)}
-.pill.koop{background:var(--koop-bg);color:var(--koop);font-weight:600}
-.pill.verkoop{background:var(--verk-bg);color:var(--verk);font-weight:600}
-.pill.strong{background:var(--strong-bg);color:var(--strong);font-weight:600}
-.pills{display:flex;gap:4px;flex-wrap:wrap}
-.pct{display:inline-block;padding:3px 7px;border-radius:6px;font-weight:600;white-space:nowrap}
-.pct.pos{color:var(--pos);background:var(--pos-bg)}.pct.neg{color:var(--neg);background:var(--neg-bg)}.pct.na{color:var(--muted)}
-.pos{color:var(--pos)}.neg{color:var(--neg)}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:13px}
-.chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px}
-.seg button{min-height:38px;padding:0 14px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--muted)}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(15,20,30,.08)}
-.btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
-.btn:hover{border-color:var(--accent)}
-.btn.dark{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.badge{background:var(--bg);color:var(--text);border-radius:999px;padding:1px 7px;font-size:12px}
-.linkbtn{border:0;background:none;color:var(--accent);cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
-.star{border:0;background:none;cursor:pointer;color:var(--muted);width:36px;height:36px;display:inline-grid;place-items:center;border-radius:8px;vertical-align:middle;margin:-8px -4px}
-.star:hover{background:var(--surface-2)}
-.star svg{width:18px;height:18px}
-.star[aria-pressed="true"]{color:var(--star)}
-.star[aria-pressed="true"] svg{fill:currentColor}
-.foot{margin:28px 0 0;font-size:13px;color:var(--muted)}
-.empty{padding:24px 16px;text-align:center;color:var(--muted)}
-.cols{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
-.col-main{flex:999 1 560px;min-width:0}
-.col-side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px}
-.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tile .lbl{font-size:13px;color:var(--muted)}.tile .val{font-size:26px;font-weight:700;line-height:1.25}.tile .sub{font-size:13px;color:var(--muted)}
-.wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.wcard{padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;text-align:left}
-.wcard:hover{border-color:var(--accent)}
-.mini-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
-.bars .row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:4px 0;font-size:13px}
-.bars span.b{display:block;height:8px;border-radius:3px;min-width:2px}
-.srow{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}
-.srow:hover,.trow.click:hover,.prow:hover{background:var(--surface-3)}
-.srow:focus-visible,.trow:focus-visible,.prow:focus-visible,.wcard:focus-visible,.mini-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.num-col{text-align:right}
-.num-col .xs{display:block;margin-bottom:4px}
-.tlist{overflow:hidden}
-.trow{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(170px,1.5fr) 110px 130px 96px 96px minmax(150px,1.4fr);
-  grid-template-areas:"pol trade amt dates p j sig";gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-.trow.click{cursor:pointer}
-.trow.head{padding:10px 16px;font-size:12px;font-weight:600;color:var(--muted);cursor:default;border-bottom:1px solid var(--border)}
-.c-pol{grid-area:pol;min-width:0}.c-trade{grid-area:trade;min-width:0}.c-amt{grid-area:amt;font-size:14px}.c-dates{grid-area:dates;font-size:14px}
-.c-p{grid-area:p;text-align:right}.c-j{grid-area:j;text-align:right}.c-sig{grid-area:sig}
-.lbl-m{display:none}
-.sortbtn{border:0;background:none;padding:0;font-weight:600;color:inherit;cursor:pointer;font-size:12px;text-align:inherit}
-.sortbtn:hover{color:var(--text)}
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.search{flex:1 1 280px;min-height:44px;border:1px solid var(--border);border-radius:10px;padding:0 14px;background:var(--surface)}
-.fpanel{padding:16px;margin-bottom:12px}
-.fpanel[hidden]{display:none}
-.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-.fgrid select{min-height:42px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:0 10px;font-size:14px;color:var(--text)}
-.fhead{display:none}
-.fchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--border);background:var(--accent-bg);color:var(--accent-text);font-size:13px;cursor:pointer}
-.backdrop{display:none}
-.msort{display:none}
-.more{display:flex;justify-content:center;padding:12px}
-.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
-td.r,th.r{text-align:right}
-tr.click{cursor:pointer}tr.click:hover td{background:var(--surface-3)}
-.prow{display:grid;grid-template-columns:40px minmax(180px,2fr) 80px 120px 100px 100px 120px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
-.prow.head{cursor:default;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);padding:10px 16px}
-.prow>.r{text-align:right}
-.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 20px}
-.ptabs button{min-height:44px;padding:0 16px;border:0;background:transparent;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
-.ptabs button[aria-selected="true"]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
-dialog{border:0;border-radius:16px;background:var(--surface);color:var(--text);padding:0;width:min(820px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 10px 40px rgba(15,20,30,.25)}
-dialog::backdrop{background:rgba(10,12,16,.5)}
-.d-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px 0}
-.d-b{padding:16px 24px 24px;display:flex;flex-direction:column;gap:16px}
-.kv4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.kv4>div{background:var(--surface-3);border-radius:10px;padding:10px 12px}
-.kv4 .xs{display:block;color:var(--muted)}
-.box{border:1px solid var(--border);border-radius:12px;padding:14px 16px}
-.kvrow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
-.kvrow:last-child{border-bottom:0}
-.kvrow span:first-child{color:var(--muted)}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.chart svg{width:100%;height:auto;display:block}
-.chart .grid line{stroke:var(--line)}
-.chart text{fill:var(--muted);font-size:11px}
-.chart .l-stock{stroke:var(--accent);stroke-width:2;fill:none}
-.chart .zero{stroke:var(--muted);stroke-width:1;opacity:.5}
-.chart .m-tx{stroke:var(--koop);stroke-width:1.5}
-.chart .m-mel{stroke:var(--verk-bar);stroke-width:1.5;stroke-dasharray:3 3}
-.chart .m-cij{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4}
-.uitleg h3{margin:14px 0 4px}
-.uitleg p,.uitleg li{font-size:14px}
-.uitleg ul{padding-left:18px;margin:4px 0}
-@media (max-width:980px){
-  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+h1{font-size:20px}h2{font-size:15px}h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}.dim{color:var(--dim)}.small{font-size:12.5px}.xs{font-size:11.5px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ===== Bovenbalk en navigatie ===== */
+.top{position:sticky;top:0;z-index:10;background:rgba(11,14,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:24px;height:52px;padding:0 20px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.nav{display:flex;gap:2px}
+.nav a{padding:7px 11px;border-radius:7px;color:var(--muted);text-decoration:none;font-weight:500}
+.nav a:hover{color:var(--text);background:var(--hover)}
+.nav a[aria-current="page"]{color:var(--text);background:var(--panel-2)}
+.stamp{margin-left:auto;font-size:12px;color:var(--dim);white-space:nowrap}
+.stamp b{color:var(--muted);font-weight:500}
+
+/* ===== Inhoud ===== */
+main{max-width:1180px;margin:0 auto;padding:20px 20px 40px}
+.banner{border:1px solid rgba(240,185,11,.35);background:var(--accent-bg);color:#f5d36b;border-radius:var(--r);padding:9px 12px;font-size:12.5px;margin-bottom:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.pad{padding:14px 16px}
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.placeholder{padding:40px 16px;text-align:center;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+.kv div{background:var(--panel);padding:12px 14px}
+.kv b{display:block;font-size:20px;font-weight:600}
+.foot{max-width:1180px;margin:0 auto;padding:16px 20px 90px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+
+/* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
-  h1{font-size:24px}
-  .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(10px + env(safe-area-inset-bottom));z-index:30;gap:0}
-  .tab{flex-direction:column;gap:2px;font-size:12px;padding:6px 0;min-height:52px;justify-content:center}
-  .tab[aria-selected="true"]{background:none;color:var(--accent)}
-  .upd{display:none}
-  main{padding:16px 16px 110px}
-  .wcards{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 4px}
-  .wcards .wcard{flex:0 0 210px}
-  .srow{grid-template-columns:1fr 1fr;grid-template-areas:"main main" "p j";row-gap:10px}
-  .srow .s-main{grid-area:main}.srow .s-p{grid-area:p}.srow .s-j{grid-area:j}
-  .num-col{text-align:left;background:var(--surface-3);border-radius:8px;padding:6px 10px}
-  .num-col .pct{padding:0;background:transparent}
-  .trow{grid-template-columns:1fr 1fr;grid-template-areas:"trade trade" "pol amt" "dates dates" "p j" "sig sig";row-gap:6px;padding:14px}
-  .trow.head{display:none}
-  .c-amt{text-align:right}
-  .c-p,.c-j{text-align:left;background:var(--surface-3);border-radius:8px;padding:6px 10px}
-  .c-p .pct,.c-j .pct{padding:0;background:transparent}
-  .lbl-m{display:block;font-size:11px;color:var(--muted)}
-  .msort{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
-  .msort select{min-height:40px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:0 8px}
-  .fpanel{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;border-radius:16px 16px 0 0;max-height:85vh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
-  .fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-  .backdrop{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:45}
-  .backdrop.on{display:block}
-  .prow{grid-template-columns:36px 1fr 1fr;grid-template-areas:"star name name" "star goed gem";row-gap:6px}
-  .prow.head{display:none}
-  .prow .p-star{grid-area:star}.prow .p-name{grid-area:name}.prow .p-goed{grid-area:goed;text-align:left}.prow .p-gem{grid-area:gem;text-align:left}
-  .prow .p-n,.prow .p-med,.prow .p-last{display:none}
-  dialog{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:16px 16px 0 0}
-  .d-h{padding:16px 16px 0}.d-b{padding:12px 16px 24px}
-  .kv4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .two{grid-template-columns:1fr}
+  .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
+  .top-in{height:48px;padding:0 14px}
+  .nav{position:fixed;left:0;right:0;bottom:0;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .nav a{font-size:12.5px;padding:8px 10px}
+  main{padding:14px 14px 30px}
 }
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="top-in">
-    <div class="brand" id="brand">Kapitoolradar</div>
-    <nav class="tabs" id="tabs" role="tablist" aria-label="Tabbladen"></nav>
-    <div class="top-r">
-      <span class="small muted upd" id="updated"></span>
-      <button class="iconbtn" id="uitlegBtn" type="button" aria-label="Uitleg">i</button>
-      <button class="iconbtn" id="themeBtn" type="button" aria-label="Thema wisselen"></button>
-    </div>
-  </div>
-</header>
-<div class="banner" id="banner" hidden></div>
-<main>
-  <section class="panel" id="p-nieuw" role="tabpanel"></section>
-  <section class="panel" id="p-trades" role="tabpanel" hidden>
-    <h1 style="margin-bottom:16px">Trades</h1>
-    <div class="toolbar">
-      <label style="display:contents"><span style="position:absolute;left:-9999px">Zoek politicus, ticker of bedrijf</span>
-        <input class="search" id="q" type="search" placeholder="Zoek politicus, ticker of bedrijf…" autocomplete="off"></label>
-      <button class="btn dark" id="fbtn" type="button" aria-expanded="false" aria-controls="fpanel"></button>
-      <div class="seg" id="tview" role="group" aria-label="Weergave"></div>
-    </div>
-    <div class="backdrop" id="backdrop"></div>
-    <div class="card fpanel" id="fpanel" hidden>
-      <div class="fhead"><b style="font-size:17px">Filters</b><button class="linkbtn" type="button" data-fclose style="text-decoration:none;font-weight:600">Klaar</button></div>
-      <div class="fgrid" id="fgrid"></div>
-    </div>
-    <div id="fchips" class="chips" style="align-items:center;margin-bottom:12px"></div>
-    <div id="tradesOut"></div>
-  </section>
-  <section class="panel" id="p-politici" role="tabpanel" hidden></section>
-  <section class="panel" id="p-signalen" role="tabpanel" hidden></section>
-  <section class="panel" id="p-volglijst" role="tabpanel" hidden></section>
-</main>
-<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
-<dialog id="uitleg" aria-labelledby="uitlegTitle"></dialog>
-<dialog id="week" aria-labelledby="weekTitle"></dialog>
-
+<header class="top"><div class="top-in">
+  <a class="brand" href="#/"><i></i>Kapitoolradar</a>
+  <nav class="nav" id="nav" aria-label="Hoofdmenu">
+    <a href="#/" data-route="start">Signalen</a>
+    <a href="#/trades" data-route="trades">Trades</a>
+    <a href="#/politici" data-route="politici">Politici</a>
+    <a href="#/week" data-route="week">Week</a>
+  </nav>
+  <div class="stamp" id="stamp"></div>
+</div></header>
+<main id="app"><div class="placeholder">Data laden…</div></main>
+<footer class="foot">Geen beleggingsadvies. Bedragen zijn bandbreedtes uit de officiële meldingen. Rendement = koers van het aandeel, niet het resultaat van de politicus.</footer>
 <script>
 (function(){
 'use strict';
-
-/* ================= helpers ================= */
+/* ================= hulpfuncties ================= */
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === null || v === undefined || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
-const numAny = v => { if (v === null || v === undefined || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v)); return Number.isFinite(n) ? n : null; };
 const pct = (a, b) => (a && b) ? (b / a - 1) * 100 : null;
 const DAY = 864e5;
 const toD = s => new Date(s + 'T00:00:00Z');
 const iso = d => d.toISOString().slice(0, 10);
 const addDays = (s, n) => iso(new Date(toD(s).getTime() + n * DAY));
 const daysBetween = (a, b) => Math.round((toD(b) - toD(a)) / DAY);
+const TODAY = iso(new Date());
 const dfmt = new Intl.DateTimeFormat('nl-NL', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const dsfmt = new Intl.DateTimeFormat('nl-NL', {day:'numeric', month:'short', timeZone:'UTC'});
 const fmtDate = s => s ? dfmt.format(toD(s)) : '–';
-const fmtShort = s => s ? (s.slice(0, 4) === new Date().toISOString().slice(0, 4) ? dsfmt : dfmt).format(toD(s)) : '–';
-const fmtPct = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('nl-NL', {minimumFractionDigits:1, maximumFractionDigits:1}) + '%';
+const fmtShort = s => s ? (s.slice(0, 4) === TODAY.slice(0, 4) ? dsfmt : dfmt).format(toD(s)) : '–';
 const fmtNum = (v, d = 2) => v == null ? '–' : v.toLocaleString('nl-NL', {minimumFractionDigits:d, maximumFractionDigits:d});
-const fmtMoney = v => v == null ? '–' : '$' + fmtNum(v);
-const fmtCap = v => { if (!v) return '–'; if (v >= 1e12) return '$' + fmtNum(v / 1e12, 1) + ' biljoen'; if (v >= 1e9) return '$' + fmtNum(v / 1e9, 1) + ' miljard'; return '$' + fmtNum(v / 1e6, 0) + ' miljoen'; };
-const cls = v => v == null ? 'na' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-const pctEl = v => `<span class="pct ${cls(v)}">${fmtPct(v)}</span>`;
+const fmtPct = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('nl-NL', {minimumFractionDigits:1, maximumFractionDigits:1}) + '%';
 const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
-const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const store = {
-  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
-};
-const KAMER = {House:'Huis', Senate:'Senaat'};
-const kamerNl = k => KAMER[k] || k || '–';
-const PARTIJ = {D:'Democraat', R:'Republikein', I:'Onafhankelijk'};
-const polMeta = p => p ? [p.partij && p.partij !== '–' ? p.partij : '', p.staat].filter(Boolean).join('-') + ((p.partij && p.partij !== '–') || p.staat ? ' · ' : '') + kamerNl(p.kamer) : '';
 
-const ICON = {
-  nieuw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
-  trades:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  politici:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.4 4.5 4"/></svg>',
-  volglijst:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>',
-  signalen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
-  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>',
-  filter:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
-  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
-  auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/></svg>'
-};
-const TABS = [['nieuw', 'Nieuw'], ['trades', 'Trades'], ['politici', 'Politici'], ['signalen', 'Signalen'], ['volglijst', 'Volglijst']];
-
-/* ================= state ================= */
-const F0 = () => ({pol:'', type:'', kamer:'', partij:'', periode:'all', sector:'', soort:'', sig:'', gevolgd:''});
-const S = {
-  tab: store.get('ks.tab', 'nieuw'),
-  q: '', f: F0(), fopen: false, tview: 'trades',
-  sort: {trades:{k:'mel', d:-1}, rondes:{k:'saleTx', d:-1}, open:{k:'lastTx', d:-1}, prondes:{k:'saleTx', d:-1}, popen:{k:'lastTx', d:-1}, pols:{k:'win', d:-1}, ptrades:{k:'mel', d:-1}, watch:{k:'mel', d:-1}},
-  lim: {}, bth: '3m', polDetail: null, ptab: 'overzicht', hz: '3m', trType: 'all', minN: true, pq: '',
-  nperiod: 'last',
-  watch: store.get('ks.watch', null) || store.get('ct.watch', {pol:[], tic:[]}),
-  theme: store.get('ks.theme', 'auto')
-};
-if (!S.watch || !Array.isArray(S.watch.pol) || !Array.isArray(S.watch.tic)) S.watch = {pol:[], tic:[]};
-if (!TABS.some(t => t[0] === S.tab)) S.tab = 'nieuw';
-let D = null;
-
-const TODAY = iso(new Date());
-let PREV_VISIT = null;
-(function(){
-  const last = store.get('ks.lastVisit', null);
-  if (last && last !== TODAY) { PREV_VISIT = last; store.set('ks.prevVisit', last); store.set('ks.lastVisit', TODAY); }
-  else { PREV_VISIT = store.get('ks.prevVisit', null); if (!last) store.set('ks.lastVisit', TODAY); }
-})();
-
-/* ================= thema ================= */
-function applyTheme(){
-  const r = document.documentElement;
-  if (S.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.theme);
-  const b = $('#themeBtn');
-  b.innerHTML = ICON[S.theme === 'auto' ? 'auto' : S.theme === 'dark' ? 'moon' : 'sun'];
-  const label = {auto:'Thema: automatisch', light:'Thema: licht', dark:'Thema: donker'}[S.theme];
-  b.setAttribute('aria-label', label + ' (klik om te wisselen)'); b.title = label;
-}
-$('#themeBtn').addEventListener('click', () => { S.theme = {auto:'light', light:'dark', dark:'auto'}[S.theme] || 'auto'; store.set('ks.theme', S.theme); applyTheme(); });
-applyTheme();
-
-/* ================= voorbeelddata (fictief) ================= */
+/* ================= voorbeelddata (fictief, alleen als data.json ontbreekt) ================= */
 function makeSample(){
   let seed = 20261114;
   const r = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -411,7 +184,8 @@ function makeSample(){
   return {laatst_bijgewerkt:new Date().toISOString(), politici, trades, koershistorie, insiders, insiderstat, cijfers, nieuws, bedrijven, opdrachten, eurusd:{koers:1.10, datum:end}};
 }
 
-/* ================= data voorbereiden ================= */
+/* ================= data voorbereiden (rekenregels overgenomen uit de vorige versie) ================= */
+let D = null;
 function closeOn(arr, date){
   if (!arr || !arr.length || !date || date < arr[0].d) return null;
   let lo = 0, hi = arr.length - 1;
@@ -556,771 +330,58 @@ function buildRounds(){
 }
 
 /* ================= gedeelde bouwstenen ================= */
-function sortRows(rows, st){
-  const k = st.k, d = st.d;
-  return rows.slice().sort((a, b) => {
-    const x = a[k], y = b[k];
-    const xn = x == null || x === '', yn = y == null || y === '';
-    if (xn && yn) return 0; if (xn) return 1; if (yn) return -1;
-    if (typeof x === 'number' && typeof y === 'number') return (x - y) * d;
-    return String(x).localeCompare(String(y), 'nl') * d;
-  });
-}
-const isW = (kind, id) => S.watch[kind].includes(id);
-function starBtn(kind, id, label){
-  const on = isW(kind, id);
-  return `<button class="star" type="button" data-star="${kind}" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${on ? 'Niet meer volgen' : 'Volgen'}: ${esc(label)}">${ICON.star}</button>`;
-}
-const typePill = t => `<span class="pill ${t}">${t === 'koop' ? 'Koop' : 'Verkoop'}</span>`;
-function sigPills(sig, max){
-  if (!sig.length) return '';
-  const shown = max ? sig.slice(0, max) : sig;
-  return `<div class="pills">${shown.map(s => `<span class="pill sig">${esc(s)}</span>`).join('')}${max && sig.length > max ? `<span class="pill">+${sig.length - max}</span>` : ''}</div>`;
-}
-function sortTh(key, col, label, right){
-  const st = S.sort[key]; const on = st.k === col;
-  return `<button class="sortbtn" type="button" data-sort="${key}|${col}" style="${right ? 'text-align:right;width:100%' : ''}">${esc(label)}${on ? (st.d === 1 ? ' ▲' : ' ▼') : ''}</button>`;
-}
-function moreBtn(key, total, lim){
-  return total > lim ? `<div class="more"><button class="btn" type="button" data-more="${key}">Toon meer (${lim} van ${total})</button></div>` : '';
-}
-const FOOT = '<p class="foot">Geen beleggingsadvies · bedragen zijn bandbreedtes · rendement = koers van het aandeel, niet het resultaat van de politicus · <button class="linkbtn" type="button" data-uitleg>uitleg</button></p>';
 
-/* ---------- trade-lijst ---------- */
-const TRADE_SORTS = [['mel', 'Nieuwste melding'], ['tx', 'Werkelijk moment'], ['rT', '% politicus'], ['rM', '% jij'], ['score', 'Sterkste signalen'], ['rangeV', 'Bedrag']];
-function tradeList(rows, key, opts){
-  opts = opts || {};
-  if (!rows.length) return `<div class="card"><div class="empty">${esc(opts.empty || 'Geen trades gevonden.')}</div></div>`;
-  const all = sortRows(rows, S.sort[key]); const lim = S.lim[key] || 100; const list = all.slice(0, lim);
-  const st = S.sort[key];
-  const msort = `<label class="msort" style="margin:0 0 8px">Sorteer<select data-msort="${key}">${TRADE_SORTS.map(o => `<option value="${o[0]}"${st.k === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
-  const head = `<div class="trow head">
-    <div class="c-pol">${opts.hidePol ? '' : sortTh(key, 'polName', 'Politicus')}</div><div class="c-trade">${sortTh(key, 'ticker', 'Trade')}</div>
-    <div class="c-amt">${sortTh(key, 'rangeV', 'Bedrag')}</div><div class="c-dates">${sortTh(key, 'tx', 'Werkelijk')} / ${sortTh(key, 'mel', 'zichtbaar')}</div>
-    <div class="c-p">${sortTh(key, 'rT', 'Politicus', 1)}</div><div class="c-j">${sortTh(key, 'rM', 'Jij', 1)}</div><div class="c-sig">${sortTh(key, 'score', 'Signalen')}</div></div>`;
-  const body = list.map(t => `<div class="trow click" role="button" tabindex="0" data-trade="${t.id}" aria-label="Details ${esc(t.ticker)}, ${esc(t.polName)}">
-    <div class="c-pol">${opts.hidePol ? `<span class="small muted">eigenaar: ${esc(ownerKey(t.owner))}</span>` : `<div style="font-weight:600">${esc(t.polName)}</div><div class="small muted">${esc(polMeta(t.pol))}</div>`}</div>
-    <div class="c-trade"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${t.strong ? '<span class="pill strong">sterk</span>' : ''}${typePill(t.type)}<b>${esc(t.ticker)}</b>${starBtn('tic', t.ticker, t.ticker)}${t.soort !== 'Aandeel' ? `<span class="pill">${esc(t.soort)}</span>` : ''}</div>
-      <div class="small muted">${esc(t.bedrijf)}</div>${t.status ? `<div class="xs" style="color:${t.status === 'nog in bezit' ? 'var(--pos)' : 'var(--muted)'}">${esc(t.status)}</div>` : ''}</div>
-    <div class="c-amt">${esc(t.range)}${D.eurusd ? `<div class="xs muted">${eurRange(t.rangeFull)}</div>` : ''}</div>
-    <div class="c-dates">${fmtShort(t.tx)}<div class="small muted">gemeld ${fmtShort(t.mel)}${t.delay != null ? ` (${t.delay} d)` : ''}</div></div>
-    <div class="c-p"><span class="lbl-m">Politicus · vanaf werkelijk</span>${pctEl(t.rT)}</div>
-    <div class="c-j"><span class="lbl-m">Jij · vanaf zichtbaar</span>${pctEl(t.rM)}</div>
-    <div class="c-sig">${sigPills(t.sig, 2)}</div></div>`).join('');
-  return `${msort}<div class="card tlist">${head}${body}</div>${moreBtn(key, all.length, lim)}`;
+/* ================= routes ================= */
+const ROUTES = {
+  start:    () => placeholder('Signalen', 'Stap 2: de sterkste actieve koopsignalen, per aandeel.'),
+  trades:   () => placeholder('Trades', 'Stap 5: alle meldingen, met zoeken en filteren.'),
+  politici: () => placeholder('Politici', 'Stap 4: overzicht van alle Congresleden met trades.'),
+  week:     () => placeholder('Weekoverzicht', 'Stap 6: de opvallendste aankopen van de week, met tekst om te delen.'),
+  aandeel:  tk => placeholder('Aandeel ' + tk, 'Stap 3: alles over één aandeel.'),
+  politicus:id => placeholder('Politicus', 'Stap 4: alles over één politicus.')
+};
+function parseHash(){
+  const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const name = p[0] || 'start';
+  return ROUTES[name] ? {name, arg:p[1] || null} : {name:'start', arg:null};
 }
-
-/* ---------- rondes / open posities ---------- */
-const OWNER_NL = {zelf:'zelf', partner:'partner', gezamenlijk:'gezamenlijk', kind:'kind', onbekend:'onbekend'};
-function th(label, key, col, right){
-  const st = S.sort[key]; const on = st.k === col;
-  return `<th class="${right ? 'r' : ''}" aria-sort="${on ? (st.d === 1 ? 'ascending' : 'descending') : 'none'}">${sortTh(key, col, label, right)}</th>`;
+function render(){
+  if (!D) return;
+  const r = parseHash();
+  document.querySelectorAll('#nav a').forEach(a => { if (a.dataset.route === r.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $('#app').innerHTML = (D.sample ? `<div class="banner"><b>Voorbeelddata.</b> data.json is niet gevonden, dus je ziet fictieve politici, bedrijven en koersen.</div>` : '') + ROUTES[r.name](r.arg);
+  window.scrollTo(0, 0);
 }
-function roundTable(rows, key, opts){
-  opts = opts || {};
-  if (!rows.length) return '<div class="card"><div class="empty">Geen afgeronde rondes gevonden.</div></div>';
-  const all = sortRows(rows, S.sort[key]), lim = S.lim[key] || 100, list = all.slice(0, lim);
-  const head = (opts.hidePol ? '' : th('Politicus', key, 'polName')) + th('Aandeel', key, 'ticker') + th('Gekocht', key, 'buyTx') + th('Verkocht', key, 'saleTx') +
-    th('Houdperiode', key, 'days', 1) + th('Politicus', key, 'rW', 1) + th('Jij', key, 'rZ', 1);
-  const body = list.map(r => `<tr class="click" tabindex="0" data-round="${r.id}">
-    ${opts.hidePol ? '' : `<td><div style="font-weight:600">${esc(r.polName)}</div><div class="small muted">${esc(polMeta(r.pol))}</div></td>`}
-    <td><b>${esc(r.ticker)}</b> <span class="small muted">${esc(r.bedrijf)}</span><div class="pills" style="margin-top:4px"><span class="pill">${esc(r.kind)}</span><span class="pill">eigenaar: ${esc(OWNER_NL[r.owner] || r.owner)}</span>${r.hadSig ? '<span class="pill sig">had koopsignaal</span>' : ''}</div></td>
-    <td>${fmtShort(r.buyTx)}${r.nBuys > 1 ? `<div class="xs muted">${r.nBuys} aankopen</div>` : ''}</td><td>${fmtShort(r.saleTx)}<div class="xs muted">gemeld ${fmtShort(r.saleMel)}</div></td>
-    <td class="r">${r.days} d</td><td class="r">${pctEl(r.rW)}</td><td class="r">${pctEl(r.rZ)}</td></tr>`).join('');
-  return `<div class="card tablewrap"><table style="min-width:${opts.hidePol ? 620 : 780}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${moreBtn(key, all.length, lim)}
-    <p class="small muted" style="margin:8px 2px 0">Politicus = van aankoopdatum tot verkoopdatum. Jij = van melding van de aankoop tot melding van de verkoop.</p>`;
-}
-function openTable(rows, key, opts){
-  opts = opts || {};
-  if (!rows.length) return '<div class="card"><div class="empty">Geen open posities gevonden.</div></div>';
-  const all = sortRows(rows, S.sort[key]), lim = S.lim[key] || 100, list = all.slice(0, lim);
-  const head = (opts.hidePol ? '' : th('Politicus', key, 'polName')) + th('Aandeel', key, 'ticker') + th('Eerste aankoop', key, 'firstTx') + th('Laatste aankoop', key, 'lastTx') +
-    th('In bezit', key, 'days', 1) + th('Politicus', key, 'rW', 1) + th('Jij', key, 'rZ', 1);
-  const body = list.map(o => `<tr class="click" tabindex="0" data-openpos="${o.idx}">
-    ${opts.hidePol ? '' : `<td><div style="font-weight:600">${esc(o.polName)}</div><div class="small muted">${esc(polMeta(o.pol))}</div></td>`}
-    <td><b>${esc(o.ticker)}</b> <span class="small muted">${esc(o.bedrijf)}</span>${o.partSold ? '<div class="pills" style="margin-top:4px"><span class="pill">deels verkocht</span></div>' : ''}</td>
-    <td>${fmtShort(o.firstTx)}</td><td>${fmtShort(o.lastTx)}${o.nBuys > 1 ? `<div class="xs muted">${o.nBuys} aankopen</div>` : ''}</td>
-    <td class="r">${o.days} d</td><td class="r">${pctEl(o.rW)}</td><td class="r">${pctEl(o.rZ)}</td></tr>`).join('');
-  return `<div class="card tablewrap"><table style="min-width:${opts.hidePol ? 620 : 780}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${moreBtn(key, all.length, lim)}`;
-}
+window.addEventListener('hashchange', render);
 
-/* ================= tab: Nieuw ================= */
-function nieuwSince(){
-  if (S.nperiod === '7') return addDays(D.ref, -7);
-  if (S.nperiod === '30') return addDays(D.ref, -30);
-  return PREV_VISIT && PREV_VISIT < D.ref ? PREV_VISIT : addDays(D.ref, -7);
-}
-function renderNieuw(){
-  const since = nieuwSince();
-  const fresh = D.trades.filter(t => t.mel && t.mel > since);
-  const watched = fresh.filter(t => isW('pol', t.pid) || isW('tic', t.ticker)).sort((a, b) => (a.mel < b.mel ? 1 : -1));
-  const active = D.trades.filter(t => t.type === 'koop' && t.active && t.sig.length).sort((a, b) => b.score - a.score || (a.mel < b.mel ? 1 : -1));
-  const vervallen = D.rounds.filter(r => r.hadSig && !r.partial && r.saleMel).sort((a, b) => a.saleMel < b.saleMel ? 1 : -1).slice(0, 5);
-  const wk = D.trades.filter(t => t.mel && t.mel > addDays(D.ref, -7));
-  const since90 = addDays(D.ref, -90);
-  const groups = {};
-  D.trades.filter(t => t.tx && t.tx >= since90).forEach(t => { (groups[t.ticker] = groups[t.ticker] || []).push(t); });
-  const clusters = Object.entries(groups).map(([tk, ts]) => ({tk, ts, pids:[...new Set(ts.map(t => t.pid))], last:ts.reduce((m, t) => t.tx > m ? t.tx : m, '')}))
-    .filter(c => c.pids.length >= 2).sort((a, b) => b.pids.length - a.pids.length || (a.last < b.last ? 1 : -1)).slice(0, 5);
-  const month = D.ref.slice(0, 7);
-  const sec = {};
-  D.trades.filter(t => t.tx && t.tx.slice(0, 7) === month).forEach(t => { const a = sec[t.sector] = sec[t.sector] || {k:0, v:0}; a[t.type === 'koop' ? 'k' : 'v']++; });
-  const secs = Object.entries(sec).sort((a, b) => (b[1].k + b[1].v) - (a[1].k + a[1].v)).slice(0, 5);
-  const smax = Math.max(1, ...secs.map(s => Math.max(s[1].k, s[1].v)));
-  const periodLabel = S.nperiod === 'last' ? (PREV_VISIT && PREV_VISIT < D.ref ? 'Sinds je vorige bezoek (' + fmtShort(PREV_VISIT) + ')' : 'Afgelopen 7 dagen') : S.nperiod === '7' ? 'Afgelopen 7 dagen' : 'Afgelopen 30 dagen';
-
-  const wHtml = !S.watch.pol.length && !S.watch.tic.length
-    ? '<div class="card pad small muted">Je volgt nog niets. Tik op de ster ★ bij een politicus of aandeel om nieuwe trades hier bovenaan te zien.</div>'
-    : watched.length ? `<div class="wcards">${watched.slice(0, 8).map(t => `<div class="card wcard" role="button" tabindex="0" data-trade="${t.id}">
-        <span class="small muted">${isW('pol', t.pid) ? esc(t.polName) : 'Aandeel ' + esc(t.ticker)} <span style="color:var(--star)">★</span></span>
-        <div style="display:flex;align-items:center;gap:8px">${typePill(t.type)}<b style="font-size:17px">${esc(t.ticker)}</b></div>
-        <div class="small muted">${isW('pol', t.pid) ? esc(t.range) + ' · gemeld ' + fmtShort(t.mel) : esc(t.polName) + ' · gemeld ' + fmtShort(t.mel)}</div>
-        <div style="display:flex;justify-content:space-between;align-items:center" class="small"><span class="muted">jij, vanaf zichtbaar</span>${pctEl(t.rM)}</div></div>`).join('')}</div>`
-      : '<div class="card pad small muted">Geen nieuwe trades van wat je volgt in deze periode.</div>';
-
-  const sHtml = active.length ? active.slice(0, 10).map(t => `<div class="srow" role="button" tabindex="0" data-trade="${t.id}">
-      <div class="s-main" style="min-width:0">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${t.strong ? '<span class="pill strong">sterk</span>' : ''}<b>${esc(t.ticker)}</b><span class="small muted">${esc(t.bedrijf)}</span>${t.soort !== 'Aandeel' ? `<span class="pill">${esc(t.soort)}</span>` : ''}</div>
-        <div class="small muted">${esc(t.polName)} kocht ${esc(t.range)} · gemeld ${fmtShort(t.mel)} · ${esc(t.status)}</div>
-        <div style="margin-top:6px">${sigPills(t.sig, 3)}</div></div>
-      <div class="num-col s-p"><span class="xs muted">Politicus</span>${pctEl(t.rT)}</div>
-      <div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(t.rM)}</div></div>`).join('')
-    : '<div class="empty">Geen actieve koopsignalen.</div>';
-
-  $('#p-nieuw').innerHTML = `
-    <div class="sec-h" style="align-items:flex-end;margin-bottom:20px">
-      <div><h1>Nieuw</h1><p class="muted" style="margin:4px 0 0">${esc(periodLabel)}: <b style="color:var(--text)">${fresh.length} nieuwe meldingen</b>${watched.length ? `, waarvan ${watched.length} van wat je volgt` : ''}.</p></div>
-      <div class="chips" role="group" aria-label="Periode">${[['last', 'Sinds vorig bezoek'], ['7', '7 dagen'], ['30', '30 dagen']].map(o => `<button class="chip" type="button" data-nperiod="${o[0]}" aria-pressed="${S.nperiod === o[0]}">${o[1]}</button>`).join('')}</div>
+/* ================= tijdelijke inhoud (stap 1) ================= */
+function placeholder(title, text){
+  const act = D.trades.filter(t => t.type === 'koop' && t.active && t.sig.length);
+  return `<div class="page-h"><h1>${esc(title)}</h1></div>
+    <div class="kv" style="margin-bottom:14px">
+      <div><span class="xs muted">Trades</span><b class="num">${D.trades.length.toLocaleString('nl-NL')}</b></div>
+      <div><span class="xs muted">Politici</span><b class="num">${D.pols.length}</b></div>
+      <div><span class="xs muted">Aandelen</span><b class="num">${new Set(D.trades.map(t => t.ticker)).size}</b></div>
+      <div><span class="xs muted">Actieve koopsignalen</span><b class="num" style="color:var(--accent)">${act.length}</b></div>
+      <div><span class="xs muted">Waarvan sterk</span><b class="num">${act.filter(t => t.strong).length}</b></div>
     </div>
-    <section style="margin-bottom:24px"><div class="sec-h"><h2>Uit je volglijst</h2><button class="linkbtn" type="button" data-tab="volglijst">Volglijst</button></div>${wHtml}</section>
-    <div class="cols">
-      <section class="col-main">
-        <div class="sec-h"><h2>Actieve koopsignalen <span class="small muted" style="font-weight:400">· gemeld in de laatste ${ACTIVE_DAYS} dagen, nog in bezit, sterkste eerst (${active.length})</span></h2><button class="linkbtn" type="button" data-goto-signals>Alle in Trades</button></div>
-        <div class="card" style="overflow:hidden">${sHtml}
-          <div class="small muted" style="padding:12px 16px"><b style="color:var(--text)">Sterk</b> = commissie-match én (insider koopt ook, onder koers politicus of overheidsopdracht na koop). Een signaal blijft ${ACTIVE_DAYS} dagen na de melding actief. Verkoopt de politicus eerder, dan komt het bij “Vervallen signalen”.</div></div>
-      </section>
-      <aside class="col-side">
-        <div class="card pad"><div class="sec-h" style="margin:0"><h3>Weekoverzicht</h3><button class="btn" type="button" data-week style="min-height:38px">Bekijk en kopieer</button></div><p class="small muted" style="margin:6px 0 0">De opvallendste aankopen van de afgelopen 7 dagen, met een tekst die je kunt delen.</p></div>
-        <div class="card pad"><h3>Vervallen signalen</h3><p class="small muted" style="margin:2px 0 6px">De politicus heeft het aandeel verkocht</p>
-          ${vervallen.length ? vervallen.map(r => `<div class="mini-row" role="button" tabindex="0" data-trade="${r.sale.id}" style="cursor:pointer"><div><b>${esc(r.ticker)}</b><div class="small muted">${esc(r.polName)} · gekocht ${fmtShort(r.buyTx)}, verkocht ${fmtShort(r.saleTx)}</div></div>${pctEl(r.rZ)}</div>`).join('')
-            + '<p class="xs muted" style="margin:6px 0 0">Percentage = jij, van melding koop tot melding verkoop</p>' : '<p class="small muted" style="margin:0">Nog geen vervallen signalen.</p>'}</div>
-        <div class="card pad"><h3 style="margin-bottom:8px">Deze week</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-          <div><div style="font-size:24px;font-weight:700">${wk.length}</div><div class="xs muted">meldingen</div></div>
-          <div><div style="font-size:24px;font-weight:700;color:var(--koop)">${wk.filter(t => t.type === 'koop').length}</div><div class="xs muted">kopen</div></div>
-          <div><div style="font-size:24px;font-weight:700;color:var(--verk)">${wk.filter(t => t.type === 'verkoop').length}</div><div class="xs muted">verkopen</div></div></div></div>
-        <div class="card pad"><h3>Meerdere politici, zelfde aandeel</h3><p class="small muted" style="margin:2px 0 6px">Afgelopen 90 dagen</p>
-          ${clusters.length ? clusters.map(c => { const k = c.ts.filter(t => t.type === 'koop').length, v = c.ts.length - k; return `<div class="mini-row" role="button" tabindex="0" data-search="${esc(c.tk)}" style="cursor:pointer"><div><b>${esc(c.tk)}</b><div class="small muted">${c.pids.map(id => esc(((D.polById.get(id) || {}).naam || id).split(' ').slice(-1)[0])).join(', ')}</div></div>${v === 0 ? `<span class="pill koop">${k}× koop</span>` : k === 0 ? `<span class="pill verkoop">${v}× verkoop</span>` : '<span class="pill">gemengd</span>'}</div>`; }).join('') : '<p class="small muted" style="margin:0">Geen.</p>'}</div>
-        <div class="card pad"><h3>Sectoren deze maand</h3><p class="small muted" style="margin:2px 0 8px">Aantal aankopen <span style="color:var(--koop)">■</span> en verkopen <span style="color:var(--verk-bar)">■</span></p>
-          <div class="bars">${secs.length ? secs.map(([s, a]) => `<div class="row" role="img" aria-label="${esc(s)}: ${a.k} aankopen, ${a.v} verkopen"><span>${esc(s)}</span><div style="display:flex;flex-direction:column;gap:3px">
-            <span class="b" style="background:var(--koop);width:${a.k / smax * 100}%"></span><span class="b" style="background:var(--verk-bar);width:${a.v / smax * 100}%"></span></div></div>`).join('') : '<p class="small muted" style="margin:0">Nog geen trades deze maand.</p>'}</div></div>
-      </aside>
-    </div>${FOOT}`;
+    <div class="panel placeholder">${esc(text)}</div>`;
 }
-
-/* ================= tab: Trades ================= */
-const SIG_FILTERS = [['', 'Alle trades'], ['actief', 'Alleen actieve koopsignalen'], ['sterk', 'Alleen sterke signalen']];
-function renderFilters(){
-  const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), 'nl'));
-  const sel = (id, label, opts) => `<label>${label}<select data-filter="${id}">${opts.map(o => `<option value="${esc(o[0])}"${S.f[id] === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
-  $('#fgrid').innerHTML =
-    sel('type', 'Koop/verkoop', [['', 'Beide'], ['koop', 'Koop'], ['verkoop', 'Verkoop']]) +
-    sel('kamer', 'Kamer', [['', 'Beide'], ...uniq(D.pols.map(p => p.kamer)).map(x => [x, kamerNl(x)])]) +
-    sel('partij', 'Partij', [['', 'Alle partijen'], ...uniq(D.pols.map(p => p.partij)).filter(x => x !== '–').map(x => [x, PARTIJ[x] || x])]) +
-    sel('periode', 'Periode (werkelijk moment)', [['30', 'Laatste 30 dagen'], ['90', 'Laatste 90 dagen'], ['180', 'Laatste 180 dagen'], ['365', 'Laatste jaar'], ['all', 'Alles']]) +
-    sel('sector', 'Sector', [['', 'Alle sectoren'], ...uniq(D.trades.map(t => t.sector)).map(x => [x, x])]) +
-    sel('soort', 'Soort', [['', 'Alles'], ...uniq(D.trades.map(t => t.soort)).map(x => [x, x === 'Aandeel' ? 'Aandelen' : x === 'ETF' ? "ETF's" : x === 'REIT' ? "REIT's" : x])]) +
-    sel('sig', 'Signalen', SIG_FILTERS) +
-    sel('gevolgd', 'Wie', [['', 'Iedereen'], ['ja', 'Alleen wat ik volg']]) +
-    sel('pol', 'Politicus', [['', 'Alle politici'], ...D.pols.slice().sort((a, b) => a.naam.localeCompare(b.naam, 'nl')).map(p => [p.id, p.naam])]);
-}
-function filterLabel(k, v){
-  if (k === 'type') return v === 'koop' ? 'Kopen' : 'Verkopen';
-  if (k === 'kamer') return kamerNl(v);
-  if (k === 'partij') return PARTIJ[v] || v;
-  if (k === 'periode') return 'Laatste ' + v + ' dagen';
-  if (k === 'sig') return (SIG_FILTERS.find(o => o[0] === v) || [0, v])[1];
-  if (k === 'gevolgd') return 'Alleen wat ik volg';
-  if (k === 'pol') return (D.polById.get(v) || {}).naam || v;
-  if (k === 'soort') return v === 'Aandeel' ? 'Aandelen' : v;
-  return v;
-}
-function activeFilters(){ return Object.entries(S.f).filter(([k, v]) => v && !(k === 'periode' && v === 'all')); }
-function matchQ(x){
-  if (!S.q) return true;
-  const q = S.q.toLowerCase();
-  return (x.ticker || '').toLowerCase().includes(q) || (x.polName || '').toLowerCase().includes(q) || (x.bedrijf || '').toLowerCase().includes(q);
-}
-function baseFilter(x, dateKey){
-  const f = S.f;
-  const since = f.periode === 'all' ? null : addDays(D.ref, -parseInt(f.periode, 10));
-  return matchQ(x) && (!f.pol || x.pid === f.pol) && (!f.kamer || x.kamer === f.kamer) && (!f.partij || x.partij === f.partij) &&
-    (!f.sector || x.sector === f.sector) && (!f.soort || x.soort === f.soort) && (!since || (x[dateKey] && x[dateKey] >= since)) &&
-    (!f.gevolgd || isW('pol', x.pid) || isW('tic', x.ticker));
-}
-function filteredTrades(){
-  const f = S.f;
-  return D.trades.filter(t => baseFilter(t, 'tx') && (!f.type || t.type === f.type) &&
-    (!f.sig || (f.sig === 'actief' && t.active && t.sig.length) || (f.sig === 'sterk' && t.active && t.strong)));
-}
-function renderTradesControls(){
-  const n = activeFilters().length;
-  $('#fbtn').innerHTML = `${ICON.filter} Filters${n ? ` <span class="badge">${n}</span>` : ''}`;
-  $('#fbtn').setAttribute('aria-expanded', String(S.fopen));
-  $('#fpanel').hidden = !S.fopen;
-  $('#backdrop').classList.toggle('on', S.fopen);
-  $('#tview').innerHTML = [['trades', 'Losse trades'], ['rondes', 'Rondes'], ['open', 'Open posities']].map(v => `<button type="button" data-tview="${v[0]}" aria-pressed="${S.tview === v[0]}">${v[1]}</button>`).join('');
-  const chips = activeFilters();
-  $('#fchips').innerHTML = chips.length ? `<span class="small muted">Actief:</span>${chips.map(([k, v]) => `<button class="fchip" type="button" data-unf="${k}" aria-label="Filter weghalen: ${esc(filterLabel(k, v))}">${esc(filterLabel(k, v))} <span aria-hidden="true">×</span></button>`).join('')}<button class="linkbtn" type="button" data-reset>Alles wissen</button>` : '';
-  $('#fchips').style.display = chips.length ? 'flex' : 'none';
-}
-function renderTrades(){
-  renderTradesControls();
-  let out;
-  if (S.tview === 'rondes') {
-    const rows = D.rounds.filter(r => baseFilter(r, 'saleTx'));
-    out = `<p class="small muted" style="margin:0 0 8px">${rows.length} afgeronde rondes (koop → verkoop) · periode op verkoopdatum · klik voor details van de verkoop</p>${roundTable(rows, 'rondes')}`;
-  } else if (S.tview === 'open') {
-    const rows = D.open.filter(o => baseFilter(o, 'lastTx'));
-    out = `<p class="small muted" style="margin:0 0 8px">${rows.length} open posities · klik voor details van de laatste aankoop</p>${openTable(rows, 'open')}`;
-  } else {
-    const rows = filteredTrades();
-    out = `<p class="small muted" style="margin:0 0 8px">${rows.length} van ${D.trades.length} trades</p>${tradeList(rows, 'trades', {empty:'Geen trades voor deze zoekopdracht of filters.'})}`;
-  }
-  $('#tradesOut').innerHTML = out + FOOT;
-}
-
-/* ================= tab: Politici ================= */
-function hzCalc(ts, hz){
-  const vals = ts.filter(t => S.trType === 'all' || t.type === S.trType).map(t => t.hd[hz]).filter(v => v != null);
-  return {n:vals.length, win:vals.length ? vals.filter(v => v > 0).length / vals.length * 100 : null, avg:mean(vals), med:median(vals)};
-}
-function polStats(p){
-  const ts = D.trades.filter(t => t.pid === p.id);
-  const c = hzCalc(ts, S.hz);
-  const rs = D.rounds.filter(r => r.pid === p.id), rz = rs.map(r => r.rZ).filter(v => v != null);
-  const first = ts.reduce((m, t) => t.tx && (!m || t.tx < m) ? t.tx : m, null);
-  const months = first ? Math.max(daysBetween(first, D.ref) / 30.44, 1) : null;
-  const sec = {}; ts.forEach(t => { sec[t.sector] = (sec[t.sector] || 0) + 1; });
-  return {p, id:p.id, name:p.naam, trades:ts, n:ts.length, kopen:ts.filter(t => t.type === 'koop').length, win:c.win, winN:c.n, avg:c.avg, med:c.med,
-    rounds:rs, roundAvg:mean(rz), roundMed:median(rz), days:rs.length ? mean(rs.map(r => r.days)) : null, freq:months ? ts.length / months : null,
-    fav:Object.entries(sec).sort((a, b) => b[1] - a[1]).slice(0, 4), actief:ts.filter(t => t.active && t.sig.length).length,
-    last:ts.reduce((m, t) => t.mel && (!m || t.mel > m) ? t.mel : m, null)};
-}
-const HZ_OPTS = [['m', 'Tot nu'], ['1m', '1 maand'], ['3m', '3 maanden'], ['6m', '6 maanden'], ['12m', '12 maanden']];
-function polList(stats, key){
-  if (!stats.length) return '<div class="card"><div class="empty">Geen politici gevonden.</div></div>';
-  const all = sortRows(stats, S.sort[key]);
-  const head = `<div class="prow head"><div></div><div>${sortTh(key, 'name', 'Politicus')}</div><div class="r">${sortTh(key, 'n', 'Trades', 1)}</div><div class="r">${sortTh(key, 'win', 'Goede kant op', 1)}</div><div class="r">${sortTh(key, 'avg', 'Gemiddeld', 1)}</div><div class="r">${sortTh(key, 'med', 'Mediaan', 1)}</div><div class="r">${sortTh(key, 'last', 'Laatste melding', 1)}</div></div>`;
-  const body = all.map(s => `<div class="prow" role="button" tabindex="0" data-pol="${esc(s.id)}">
-    <div class="p-star">${starBtn('pol', s.id, s.name)}</div>
-    <div class="p-name"><div style="font-weight:600">${esc(s.name)}${s.actief ? ` <span class="pill sig" style="margin-left:4px">${s.actief} actief</span>` : ''}</div><div class="small muted">${esc(polMeta(s.p))}</div></div>
-    <div class="r p-n">${s.n}</div>
-    <div class="r p-goed"><span class="lbl-m">Goede kant op</span>${s.win == null ? '<span class="muted">–</span>' : `<b>${fmtNum(s.win, 0)}%</b> <span class="xs muted">van ${s.winN}</span>`}</div>
-    <div class="r p-gem"><span class="lbl-m">Gemiddeld</span>${pctEl(s.avg)}</div>
-    <div class="r p-med">${pctEl(s.med)}</div>
-    <div class="r p-last small">${fmtShort(s.last)}</div></div>`).join('');
-  return `<div class="card tlist">${head}${body}</div>`;
-}
-function renderPolitici(){
-  const el = $('#p-politici');
-  if (S.polDetail) {
-    const p = D.polById.get(S.polDetail);
-    if (p) { el.innerHTML = polDetail(p); return; }
-    S.polDetail = null;
-  }
-  const all = D.pols.map(polStats).filter(s => !S.pq || s.name.toLowerCase().includes(S.pq.toLowerCase()));
-  const stats = S.minN ? all.filter(s => s.winN >= 5) : all;
-  el.innerHTML = `<h1 style="margin-bottom:16px">Politici</h1>
-    <div class="toolbar">
-      <label style="display:contents"><span style="position:absolute;left:-9999px">Zoek politicus</span><input class="search" id="pq" type="search" placeholder="Zoek politicus…" value="${esc(S.pq)}" autocomplete="off"></label>
-      <label class="small muted" style="display:flex;align-items:center;gap:8px">Track record<select data-hzsel style="min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 10px">${HZ_OPTS.map(o => `<option value="${o[0]}"${S.hz === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
-      <label class="small muted" style="display:flex;align-items:center;gap:8px">Trades<select data-trtsel style="min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 10px">${[['all', 'Alle'], ['koop', 'Kopen'], ['verkoop', 'Verkopen']].map(o => `<option value="${o[0]}"${S.trType === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
-    </div>
-    <label class="small" style="display:flex;align-items:center;gap:8px;margin:0 0 12px"><input type="checkbox" id="minN" ${S.minN ? 'checked' : ''}> Alleen politici met minstens 5 trades met koersdata <span class="muted">(${stats.length} van ${all.length})</span></label>
-    ${polList(stats, 'pols')}
-    <p class="small muted" style="margin:10px 2px 0">Gemeten vanaf het zichtbare moment. Bij kopen telt een koersstijging als “goede kant op”, bij verkopen een daling. Aandelen stijgen op lange termijn vaker dan ze dalen, dus bij kopen ligt dit al snel boven 50%.</p>
-    ${FOOT}`;
-}
-function polDetail(p){
-  const s = polStats(p);
-  const tabs = [['overzicht', 'Overzicht'], ['trades', `Trades (${s.n})`], ['rondes', `Rondes (${s.rounds.length})`]];
-  let body = '';
-  if (S.ptab === 'trades') {
-    body = tradeList(s.trades, 'ptrades', {hidePol:true});
-  } else if (S.ptab === 'rondes') {
-    const os = D.open.filter(o => o.pid === p.id);
-    body = `<h2 style="margin-bottom:10px">Afgeronde rondes</h2>${roundTable(s.rounds, 'prondes', {hidePol:true})}<h2 style="margin:20px 0 10px">Open posities (${os.length})</h2>${openTable(os, 'popen', {hidePol:true})}`;
-  } else {
-    const c3 = hzCalc(s.trades, S.hz);
-    const recent = s.trades.slice().sort((a, b) => a.mel < b.mel ? 1 : -1).slice(0, 5);
-    const os = D.open.filter(o => o.pid === p.id).sort((a, b) => (b.rZ ?? -1e9) - (a.rZ ?? -1e9)).slice(0, 4);
-    const fmax = Math.max(1, ...s.fav.map(f => f[1]));
-    const cs = Object.keys(HZ_LABEL).map(k => hzCalc(s.trades, k));
-    body = `<div class="grid4" style="margin-bottom:20px">
-        <div class="card pad tile"><div class="lbl">Trades (5 jaar)</div><div class="val">${s.n}</div><div class="sub">${s.kopen} kopen · ${s.n - s.kopen} verkopen</div></div>
-        <div class="card pad tile"><div class="lbl">Goede kant op, ${esc(HZ_LABEL[S.hz])}</div><div class="val">${c3.win == null ? '–' : fmtNum(c3.win, 0) + '%'}</div><div class="sub">van ${c3.n} trades met koersdata</div></div>
-        <div class="card pad tile"><div class="lbl">Rondes, gem. jij</div><div class="val ${cls(s.roundAvg)}">${fmtPct(s.roundAvg)}</div><div class="sub">${s.rounds.length} rondes · mediaan ${fmtPct(s.roundMed)}</div></div>
-        <div class="card pad tile"><div class="lbl">Gem. houdperiode</div><div class="val">${s.days == null ? '–' : Math.round(s.days) + ' d'}</div><div class="sub">${s.freq == null ? '' : '~' + fmtNum(s.freq, 1) + ' trades per maand'}</div></div></div>
-      <div class="cols">
-        <section class="col-main">
-          <div class="sec-h"><h2>Track record <span class="small muted" style="font-weight:400">· vanaf zichtbaar moment</span></h2>
-            <div class="chips">${[['all', 'Alle'], ['koop', 'Kopen'], ['verkoop', 'Verkopen']].map(o => `<button class="chip" type="button" data-trt="${o[0]}" aria-pressed="${S.trType === o[0]}">${o[1]}</button>`).join('')}</div></div>
-          <div class="card tablewrap"><table style="min-width:520px"><thead><tr><th></th>${Object.keys(HZ_LABEL).map(k => `<th class="r">${HZ_LABEL[k]}</th>`).join('')}</tr></thead><tbody>
-            <tr><td class="muted">Goede kant op</td>${cs.map(c => `<td class="r">${c.win == null ? '–' : fmtNum(c.win, 0) + '%'}</td>`).join('')}</tr>
-            <tr><td class="muted">Gemiddeld</td>${cs.map(c => `<td class="r">${pctEl(c.avg)}</td>`).join('')}</tr>
-            <tr><td class="muted">Mediaan</td>${cs.map(c => `<td class="r">${pctEl(c.med)}</td>`).join('')}</tr>
-            <tr><td class="muted">Aantal trades</td>${cs.map(c => `<td class="r">${c.n}</td>`).join('')}</tr>
-          </tbody></table></div>
-          <div class="sec-h" style="margin-top:20px"><h2>Laatste trades</h2><button class="linkbtn" type="button" data-ptab="trades">Alle ${s.n} trades</button></div>
-          <div class="card" style="overflow:hidden">${recent.map(t => `<div class="srow" role="button" tabindex="0" data-trade="${t.id}"><div class="s-main"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${typePill(t.type)}<b>${esc(t.ticker)}</b><span class="small muted">${esc(t.bedrijf)}</span></div><div class="small muted">${esc(t.range)} · gemeld ${fmtShort(t.mel)} · ${esc(t.status || '')}</div>${t.sig.length ? `<div style="margin-top:6px">${sigPills(t.sig, 2)}</div>` : ''}</div><div class="num-col s-p"><span class="xs muted">Politicus</span>${pctEl(t.rT)}</div><div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(t.rM)}</div></div>`).join('') || '<div class="empty">Geen trades.</div>'}</div>
-        </section>
-        <aside class="col-side">
-          <div class="card pad"><h3 style="margin-bottom:8px">Favoriete sectoren</h3>${s.fav.map(([n, c]) => `<div style="display:grid;grid-template-columns:120px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:13px;padding:3px 0"><span>${esc(n)}</span><span style="height:8px;border-radius:3px;background:var(--koop);width:${c / fmax * 100}%"></span><span style="text-align:right">${c}</span></div>`).join('') || '<p class="small muted" style="margin:0">–</p>'}</div>
-          <div class="card pad"><div class="sec-h" style="margin:0"><h3>Open posities</h3><button class="linkbtn" type="button" data-ptab="rondes">Alle</button></div>${os.map(o => `<div class="mini-row" role="button" tabindex="0" data-openpos="${o.idx}" style="cursor:pointer"><div><b>${esc(o.ticker)}</b><div class="small muted">sinds ${fmtShort(o.firstTx)}${o.nBuys > 1 ? ' · ' + o.nBuys + ' aankopen' : ''}</div></div>${pctEl(o.rZ)}</div>`).join('') || '<p class="small muted" style="margin:6px 0 0">Geen open posities.</p>'}</div>
-        </aside>
-      </div>`;
-  }
-  return `<button class="linkbtn" type="button" data-back style="text-decoration:none">‹ Alle politici</button>
-    <div class="sec-h" style="align-items:flex-start;margin:10px 0 16px">
-      <div><h1>${esc(p.naam)}</h1><div class="muted">${esc([PARTIJ[p.partij] || (p.partij !== '–' ? p.partij : ''), p.staat, kamerNl(p.kamer)].filter(Boolean).join(' · '))}</div>
-        <div class="pills" style="margin-top:8px">${p.commissies.map(c => `<span class="pill">${esc(c)}</span>`).join('')}</div></div>
-      <button class="btn" type="button" data-star="pol" data-id="${esc(p.id)}" aria-pressed="${isW('pol', p.id)}" style="display:inline-flex;align-items:center;gap:8px;font-weight:600"><span style="color:var(--star)">${isW('pol', p.id) ? '★' : '☆'}</span> ${isW('pol', p.id) ? 'Gevolgd' : 'Volgen'}</button>
-    </div>
-    <div class="ptabs" role="tablist" aria-label="Onderdelen">${tabs.map(t => `<button type="button" role="tab" data-ptab="${t[0]}" aria-selected="${S.ptab === t[0]}">${t[1]}</button>`).join('')}</div>
-    ${body}${FOOT}`;
-}
-
-/* ================= tab: Volglijst ================= */
-function renderVolglijst(){
-  const pols = S.watch.pol.map(id => D.polById.get(id)).filter(Boolean);
-  const tics = S.watch.tic.slice().sort();
-  const rows = D.trades.filter(t => isW('pol', t.pid) || isW('tic', t.ticker));
-  let html = '<h1 style="margin-bottom:16px">Volglijst</h1>';
-  if (!pols.length && !tics.length) {
-    html += '<div class="card pad muted">Je volgt nog niets. Tik op de ster ★ bij een politicus of een aandeel. Je volglijst wordt alleen in deze browser bewaard.</div>';
-  } else {
-    html += `<div class="sec-h"><h2>Politici (${pols.length})</h2></div><div class="wcards" style="margin-bottom:20px">${pols.map(p => { const s = polStats(p); return `<div class="card wcard" role="button" tabindex="0" data-pol="${esc(p.id)}">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(p.naam)}</b>${starBtn('pol', p.id, p.naam)}</div><span class="small muted">${esc(polMeta(p))}</span>
-      <span class="small">${s.n} trades · ${s.actief ? `<b style="color:var(--sig)">${s.actief} actieve koopsignalen</b>` : 'geen actieve signalen'}</span><span class="xs muted">laatste melding ${fmtShort(s.last)}</span></div>`; }).join('') || '<div class="card pad small muted">Geen gevolgde politici.</div>'}</div>`;
-    html += `<div class="sec-h"><h2>Aandelen (${tics.length})</h2></div><div class="wcards" style="margin-bottom:20px">${tics.map(tk => {
-      const ts = D.trades.filter(t => t.ticker === tk); const last = ts.slice().sort((a, b) => a.mel < b.mel ? 1 : -1)[0]; const H = D.hist[tk];
-      const now = (ts.find(t => t.pN) || {}).pN || (H && H.length ? H[H.length - 1].c : null); const act = ts.filter(t => t.active && t.sig.length).length;
-      return `<div class="card wcard" ${last ? `role="button" tabindex="0" data-trade="${last.id}"` : ''}><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">${esc(tk)}</b>${starBtn('tic', tk, tk)}</div>
-        <span class="small muted">${esc(last ? last.bedrijf : '')}</span><span class="small">koers ${now ? fmtMoney(now) + (eur(now) ? ' (' + fmtEur(eur(now)) + ')' : '') : '–'} · ${ts.length} trades</span>
-        <span class="xs muted">${last ? 'laatste: ' + esc(last.polName) + ' ' + (last.type === 'koop' ? 'kocht' : 'verkocht') + ' · ' + fmtShort(last.mel) : ''}${act ? ` · <b style="color:var(--sig)">${act} actief signaal</b>` : ''}</span></div>`; }).join('') || '<div class="card pad small muted">Geen gevolgde aandelen.</div>'}</div>`;
-    html += `<div class="sec-h"><h2>Trades van wat je volgt (${rows.length})</h2></div>${tradeList(rows, 'watch')}`;
-  }
-  $('#p-volglijst').innerHTML = html + syncCard() + FOOT;
-}
-
-/* ================= tab: Signalen (backtest) ================= */
-const BT_SIGS = [['commissie-match', 'Commissie-match'], ['insider koopt ook', 'Insider koopt ook'], ['eerste insider', 'Eerste insider-aankoop in jaren'],
-  ['overheidsopdracht', 'Overheidsopdracht na koop (vóór de melding)'], ['wetgeving', 'Wetgeving in commissie (vóór de melding)'], ['onder koers bij melding', 'Onder koers politicus (bij melding)'], ['koop vlak voor cijfers', 'Koop vlak voor cijfers'], ['cluster kopen', 'Cluster kopen'],
-  ['klein bedrijf', 'Klein bedrijf'], ['groot bedrag', 'Groot bedrag'], ['nieuwe positie', 'Nieuwe positie']];
-function btCalc(list){
-  const v = list.map(t => t.hz[S.bth]).filter(x => x != null);
-  return {n:v.length, avg:mean(v), med:median(v), up:v.length ? v.filter(x => x > 0).length / v.length * 100 : null};
-}
-function renderSignalen(){
-  const base = D.trades.filter(t => t.type === 'koop' && t.soort === 'Aandeel');
-  const all = btCalc(base);
-  const rows = [['Alle aankopen (vergelijking)', base, true], ['Sterk', base.filter(t => t.strongHist), false],
-    ...BT_SIGS.map(([k, l]) => [l, base.filter(t => (t.sigHist || []).some(x => x.startsWith(k))), false])];
-  const first = base.reduce((m, t) => t.mel && (!m || t.mel < m) ? t.mel : m, null);
-  const body = rows.map(([label, list, isBase]) => {
-    const c = btCalc(list); const few = c.n < 20;
-    const diff = !isBase && c.avg != null && all.avg != null ? c.avg - all.avg : null;
-    return `<tr style="${isBase ? 'background:var(--surface-3);font-weight:600' : few ? 'opacity:.6' : ''}"><td>${esc(label)}${few && !isBase ? ' <span class="xs muted">weinig data</span>' : ''}</td>
-      <td class="r">${c.n}</td><td class="r">${pctEl(c.avg)}</td><td class="r">${pctEl(c.med)}</td><td class="r">${c.up == null ? '–' : fmtNum(c.up, 0) + '%'}</td>
-      <td class="r">${isBase ? '' : diff == null ? '–' : `<span class="${cls(diff)}" style="font-weight:600">${diff > 0 ? '+' : diff < 0 ? '−' : ''}${fmtNum(Math.abs(diff), 1)} pp</span>`}</td></tr>`;
-  }).join('');
-  $('#p-signalen').innerHTML = `<h1 style="margin-bottom:6px">Werken de signalen?</h1>
-    <p class="muted" style="margin:0 0 16px;max-width:760px">Hoe deden aankopen met een bepaald signaal het in het verleden, gemeten vanaf het <b>zichtbare moment</b> (de melding)? Zo zie je of een signaal vaker iets oplevert dan een willekeurige aankoop van een Congreslid.</p>
-    <div class="chips" role="group" aria-label="Horizon" style="margin-bottom:12px">${[['1m', 'Na 1 maand'], ['3m', 'Na 3 maanden'], ['6m', 'Na 6 maanden'], ['12m', 'Na 12 maanden']].map(o => `<button class="chip" type="button" data-bth="${o[0]}" aria-pressed="${S.bth === o[0]}">${o[1]}</button>`).join('')}</div>
-    <div class="card tablewrap"><table style="min-width:680px"><thead><tr><th>Signaal</th><th class="r">Aantal</th><th class="r">Gemiddeld</th><th class="r">Mediaan</th><th class="r">Gestegen</th><th class="r">Verschil met alle aankopen</th></tr></thead><tbody>${body}</tbody></table></div>
-    <div class="card pad mt" style="margin-top:16px"><h3 style="margin-bottom:6px">Zo lees je dit</h3><ul class="small" style="margin:0;padding-left:18px">
-      <li><b>Gemiddeld / mediaan</b>: koersrendement van het aandeel van het zichtbare moment tot ${esc(HZ_LABEL[S.bth])} later. Alleen aandelen (geen ETF's) en alleen trades waarvan die periode al voorbij is.</li>
-      <li><b>Gestegen</b>: aandeel van de aankopen dat na die periode hoger stond. <b>Verschil</b>: gemiddelde van het signaal min het gemiddelde van alle aankopen, in procentpunten.</li>
-      <li>Signalen gelden hier zoals ze <i>op het moment van de melding</i> waren; “onder koers politicus” betekent: bij de melding stond het aandeel lager dan op het werkelijke moment.</li>
-      <li>Rijen met minder dan 20 trades zijn grijs: daar zegt het gemiddelde weinig. Ook bij grotere aantallen kan een verschil toeval zijn, en wat vroeger werkte, hoeft dat niet te blijven doen.</li>
-      <li>Insider-data gaat per bedrijf maar een beperkt aantal transacties terug, dus bij oudere trades kan “insider koopt ook” ontbreken. Commissie-match gebruikt de commissies van nu.</li>
-      <li>Periode: meldingen vanaf ${fmtDate(first)}. Rendement in dollars, zonder wisselkoerseffect.</li></ul></div>${FOOT}`;
-}
-
-/* ================= weekoverzicht ================= */
-function weekData(){
-  const to = D.ref, from = addDays(D.ref, -7);
-  const wk = D.trades.filter(t => t.mel && t.mel > from && t.mel <= to);
-  const buys = wk.filter(t => t.type === 'koop');
-  const top = buys.filter(t => t.active && t.sig.length).sort((a, b) => b.score - a.score || (a.mel < b.mel ? 1 : -1)).slice(0, 5);
-  const byTk = {};
-  buys.forEach(t => { (byTk[t.ticker] = byTk[t.ticker] || []).push(t); });
-  const clusters = Object.entries(byTk).map(([tk, ts]) => ({tk, ts, pols:[...new Set(ts.map(t => t.polName))]})).filter(c => c.pols.length >= 2);
-  const closed = D.rounds.filter(r => r.hadSig && !r.partial && r.saleMel && r.saleMel > from && r.saleMel <= to);
-  return {from, to, wk, buys, top, clusters, closed};
-}
-function weekText(w){
-  const L = [];
-  L.push(`Kapitoolradar weekoverzicht ${fmtShort(addDays(w.from, 1))} – ${fmtShort(w.to)}`);
-  L.push('');
-  L.push(`${w.wk.length} nieuwe meldingen van Amerikaanse Congresleden: ${w.buys.length} aankopen en ${w.wk.length - w.buys.length} verkopen.`);
-  if (w.top.length) {
-    L.push(''); L.push('Opvallendste aankopen:');
-    w.top.forEach(t => L.push(`- ${t.ticker} (${t.bedrijf}): ${t.polName} kocht ${t.range}, gemeld ${fmtShort(t.mel)}. ${t.sig.slice(0, 3).join(', ')}.`));
-  }
-  if (w.clusters.length) {
-    L.push(''); L.push('Meerdere politici kochten hetzelfde aandeel:');
-    w.clusters.forEach(c => L.push(`- ${c.tk}: ${c.pols.join(', ')}`));
-  }
-  if (w.closed.length) {
-    L.push(''); L.push('Verkocht (signaal vervallen):');
-    w.closed.forEach(r => L.push(`- ${r.ticker}: ${r.polName} verkocht na ${r.days} dagen (${fmtPct(r.rZ)} vanaf de melding van de aankoop)`));
-  }
-  L.push(''); L.push('Bedragen zijn bandbreedtes. Rendement is het koersrendement van het aandeel. Geen beleggingsadvies.');
-  return L.join('\n');
-}
-function openWeek(){
-  const w = weekData(), txt = weekText(w), dlg = $('#week');
-  dlg.innerHTML = `<div class="d-h"><div><h2 id="weekTitle" style="font-size:22px">Weekoverzicht</h2><div class="small muted">Meldingen van ${fmtShort(addDays(w.from, 1))} tot en met ${fmtShort(w.to)}</div></div><button class="iconbtn" type="button" data-close aria-label="Sluiten">×</button></div>
-    <div class="d-b">
-      <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="card pad tile"><div class="lbl">Meldingen</div><div class="val">${w.wk.length}</div></div><div class="card pad tile"><div class="lbl">Aankopen</div><div class="val" style="color:var(--koop)">${w.buys.length}</div></div><div class="card pad tile"><div class="lbl">Verkopen</div><div class="val" style="color:var(--verk)">${w.wk.length - w.buys.length}</div></div></div>
-      <div><h3 style="margin-bottom:6px">Opvallendste aankopen</h3>${w.top.length ? `<div class="card" style="overflow:hidden">${w.top.map(t => `<div class="srow" role="button" tabindex="0" data-trade="${t.id}"><div class="s-main"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${t.strong ? '<span class="pill strong">sterk</span>' : ''}<b>${esc(t.ticker)}</b><span class="small muted">${esc(t.bedrijf)}</span></div><div class="small muted">${esc(t.polName)} kocht ${esc(t.range)} · gemeld ${fmtShort(t.mel)}</div><div style="margin-top:6px">${sigPills(t.sig, 3)}</div></div><div class="num-col s-p"><span class="xs muted">Politicus</span>${pctEl(t.rT)}</div><div class="num-col s-j"><span class="xs muted">Jij</span>${pctEl(t.rM)}</div></div>`).join('')}</div>` : '<p class="small muted" style="margin:0">Geen aankopen met signalen deze week.</p>'}</div>
-      ${w.clusters.length ? `<div><h3 style="margin-bottom:6px">Meerdere politici, zelfde aandeel</h3>${w.clusters.map(c => `<div class="mini-row"><b>${esc(c.tk)}</b><span class="small muted">${c.pols.map(esc).join(', ')}</span></div>`).join('')}</div>` : ''}
-      ${w.closed.length ? `<div><h3 style="margin-bottom:6px">Verkocht, signaal vervallen</h3>${w.closed.map(r => `<div class="mini-row"><div><b>${esc(r.ticker)}</b> <span class="small muted">${esc(r.polName)} · na ${r.days} dagen</span></div>${pctEl(r.rZ)}</div>`).join('')}</div>` : ''}
-      <div class="box"><div class="sec-h" style="margin:0 0 8px"><h3>Tekst om te delen</h3><button class="btn" type="button" data-copy="weektxt" style="min-height:38px">Kopieer tekst</button></div>
-        <textarea id="weektxt" readonly rows="10" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface-3);color:var(--text);font:13px/1.5 inherit;resize:vertical">${esc(txt)}</textarea></div>
-    </div>`;
-  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
-}
-
-/* ================= volglijst meenemen ================= */
-const encWatch = w => btoa(unescape(encodeURIComponent(JSON.stringify(w)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-function decWatch(code){
-  try {
-    let c = String(code).trim().replace(/^.*#volg=/, '').replace(/-/g, '+').replace(/_/g, '/');
-    while (c.length % 4) c += '=';
-    const w = JSON.parse(decodeURIComponent(escape(atob(c))));
-    if (w && Array.isArray(w.pol) && Array.isArray(w.tic)) return {pol:w.pol.map(String).slice(0, 500), tic:w.tic.map(String).slice(0, 500)};
-  } catch (e) {}
-  return null;
-}
-function mergeWatch(w){
-  let n = 0;
-  w.pol.forEach(id => { if (!S.watch.pol.includes(id)) { S.watch.pol.push(id); n++; } });
-  w.tic.forEach(id => { if (!S.watch.tic.includes(id)) { S.watch.tic.push(id); n++; } });
-  store.set('ks.watch', S.watch);
-  return n;
-}
-function importFromHash(){
-  if (!location.hash.startsWith('#volg=')) return;
-  const w = decWatch(location.hash);
-  history.replaceState(null, '', location.pathname + location.search);
-  if (!w) return;
-  const n = mergeWatch(w);
-  const b = $('#banner'); b.innerHTML = `<div>Volglijst overgenomen: ${n} ${n === 1 ? 'nieuw item' : 'nieuwe items'} toegevoegd.</div>`; b.hidden = false;
-}
-function syncCard(){
-  const code = encWatch(S.watch);
-  const link = location.origin + location.pathname + '#volg=' + code;
-  return `<div class="card pad" style="margin-top:20px"><h3 style="margin-bottom:4px">Volglijst meenemen naar een ander apparaat</h3>
-    <p class="small muted" style="margin:0 0 10px">Je volglijst staat alleen in deze browser. Open de link op je telefoon of plak de code daar, dan worden je sterren toegevoegd.</p>
-    <div class="chips" style="margin-bottom:10px"><button class="btn" type="button" data-copytext="${esc(link)}" style="min-height:40px">Kopieer link</button><button class="btn" type="button" data-copytext="${esc(code)}" style="min-height:40px">Kopieer code</button></div>
-    <div class="toolbar" style="margin:0"><label style="display:contents"><span style="position:absolute;left:-9999px">Plak een volglijst-code</span><input class="search" id="importCode" type="text" placeholder="Plak hier een code of link…" autocomplete="off"></label><button class="btn" type="button" data-import>Toevoegen</button></div>
-    <p class="xs muted" id="importMsg" style="margin:6px 0 0"></p></div>`;
-}
-async function copyText(txt, btn){
-  let ok = false;
-  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
-    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-    try { ok = document.execCommand('copy'); } catch (x) {} ta.remove();
-  }
-  if (btn) { const old = btn.textContent; btn.textContent = ok ? 'Gekopieerd' : 'Kopiëren lukte niet'; setTimeout(() => { btn.textContent = old; }, 1600); }
-}
-
-/* ================= euro ================= */
-const eur = v => D && D.eurusd && v ? v / D.eurusd : null;
-const fmtEur = v => v == null ? '' : '€' + fmtNum(v);
-function eurRange(full){
-  if (!D || !D.eurusd) return '';
-  const n = String(full).match(/\d[\d.,]*/g);
-  if (!n) return '';
-  const k = x => { const v = parseInt(x.replace(/[.,]/g, ''), 10) / D.eurusd; if (v >= 1e6) return '€' + fmtNum(v / 1e6, 1) + 'm'; if (v >= 1000) return '€' + Math.round(v / 1000) + 'k'; return '€' + Math.round(v); };
-  return '≈ ' + (n.length > 1 ? k(n[0]) + '–' + k(n[1]) : k(n[0]) + '+');
-}
-
-/* ================= grafiek en detailvenster ================= */
-function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
-function chartSvg(t){
-  const H = D.hist[t.ticker];
-  if (!H || H.length < 2 || !t.tx) return `<div class="empty">Geen koershistorie beschikbaar voor ${esc(t.ticker)}.</div>`;
-  const base = closeOn(H, t.tx);
-  if (!base) return '<div class="empty">Geen koers bekend op het werkelijke moment.</div>';
-  const from = addDays(t.tx, -30);
-  const s1 = H.filter(x => x.d >= from).map(x => ({d:x.d, v:(x.c / base - 1) * 100}));
-  if (s1.length < 2) return '<div class="empty">Te weinig koersdata voor een grafiek.</div>';
-  const x0 = toD(s1[0].d).getTime(); let x1 = toD(s1[s1.length - 1].d).getTime();
-  const nextC = (D.cijfers[t.ticker] || []).map(c => c.datum).find(d => d > s1[s1.length - 1].d);
-  if (nextC && daysBetween(s1[s1.length - 1].d, nextC) <= 40) x1 = toD(nextC).getTime();
-  let y0 = Math.min(0, ...s1.map(p => p.v)), y1 = Math.max(0, ...s1.map(p => p.v));
-  const step = niceStep(Math.max(1, (y1 - y0) / 4)); y0 = Math.floor(y0 / step) * step; y1 = Math.ceil(y1 / step) * step;
-  const W = 760, Hh = 240, m = {l:52, r:14, t:30, b:26};
-  const X = d => m.l + (toD(d).getTime() - x0) / Math.max(1, x1 - x0) * (W - m.l - m.r);
-  const Y = v => m.t + (y1 - v) / Math.max(1e-9, y1 - y0) * (Hh - m.t - m.b);
-  const path = s1.map((p, i) => (i ? 'L' : 'M') + X(p.d).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('');
-  let grid = '';
-  for (let v = y0; v <= y1 + 1e-9; v += step) grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtPct(v).replace(',0', '')}</text>`;
-  let xt = '';
-  for (let i = 0; i < 5; i++) { const ms = x0 + (x1 - x0) * i / 4; const d = iso(new Date(ms)); xt += `<text x="${X(d)}" y="${Hh - 6}" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}">${dsfmt.format(new Date(ms))}</text>`; }
-  const mk = (d, c, lbl, row) => d && d >= from ? `<line class="${c}" x1="${X(d)}" x2="${X(d)}" y1="${m.t - 8 + row * 12}" y2="${Hh - m.b}"/><text x="${X(d) + (X(d) > W - 90 ? -4 : 4)}" y="${m.t - 12 + row * 12}" text-anchor="${X(d) > W - 90 ? 'end' : 'start'}" style="font-weight:600">${lbl}</text>` : '';
-  const close2 = t.mel && X(t.mel) - X(t.tx) < 80;
-  const showC = nextC && toD(nextC).getTime() <= x1;
-  return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Koersverloop ${esc(t.ticker)} vanaf 30 dagen voor het werkelijke moment; 0% is de slotkoers op het werkelijke moment">
-    <g class="grid">${grid}</g>${xt}<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/><path class="l-stock" d="${path}"/>
-    ${mk(t.tx, 'm-tx', 'Werkelijk', 0)}${mk(t.mel, 'm-mel', 'Zichtbaar', close2 ? 1 : 0)}${showC ? mk(nextC, 'm-cij', 'Cijfers', 2) : ''}</svg>`;
-}
-function insiderBox(t){
-  const stats = D.insiderstat[t.ticker] || [];
-  const rows = (D.insiders[t.ticker] || []).filter(r => r && r.datum && r.type === 'koop').slice(0, 3);
-  if (!stats.length && !rows.length) return '';
-  let qq = null;
-  if (stats.length && t.tx) {
-    const by = new Map(stats.map(r => [r.jaar + '-' + r.kwartaal, r])); const d = toD(t.tx);
-    let y = d.getUTCFullYear(), q = Math.floor(d.getUTCMonth() / 3) + 1; qq = 0;
-    for (let i = 0; i < 20; i++) { q--; if (!q) { y--; q = 4; } const r = by.get(y + '-' + q); if (!r || r.aankopen > 0) break; qq++; }
-  }
-  return `<section class="box"><div class="sec-h" style="margin:0 0 6px"><h3>Insiders bij ${esc(t.bedrijf)}</h3>${qq != null && qq >= 4 ? `<span class="pill sig">${qq} kwartalen geen insider-aankoop vóór deze koop</span>` : ''}</div>
-    ${stats.length ? `<div class="tablewrap"><table><thead><tr><th>Kwartaal</th><th class="r">Gewone aankopen</th><th class="r">Gewone verkopen</th></tr></thead><tbody>${stats.slice(0, 4).map(r => `<tr><td>Q${r.kwartaal} ${r.jaar}</td><td class="r">${r.aankopen ? `<b class="pos">${r.aankopen}</b>` : 0}</td><td class="r">${r.verkopen}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    ${rows.length ? `<p class="small muted" style="margin:8px 0 0">Laatste aankopen: ${rows.map(r => `${esc(r.naam)}${r.rol ? ' (' + esc(String(r.rol).replace(/^officer:\s*/i, '')) + ')' : ''} kocht ${num(r.aantal) ? Math.round(num(r.aantal)).toLocaleString('nl-NL') + ' aandelen' : ''}${num(r.prijs) ? ' à ' + fmtMoney(num(r.prijs)) : ''} op ${fmtShort(String(r.datum).slice(0, 10))}`).join(' · ')}</p>` : ''}</section>`;
-}
-function cijfersBox(t){
-  const cs = D.cijfers[t.ticker] || [];
-  if (!cs.length) return '';
-  const next = cs.find(c => c.datum >= D.ref);
-  const prev = cs.slice().reverse().find(c => c.datum < D.ref && numAny(c.eps) != null);
-  const ev = prev ? numAny(prev.eps) : null, ee = prev ? numAny(prev.epsVerwacht) : null;
-  return `<section class="box"><h3 style="margin-bottom:6px">Kwartaalcijfers</h3>
-    <div class="kvrow"><span>Volgende cijfers</span><b>${next ? fmtDate(next.datum) + ' · over ' + daysBetween(D.ref, next.datum) + ' d' : 'onbekend'}</b></div>
-    ${t.cijfersNa && t.type === 'koop' ? `<div class="kvrow"><span>Politicus kocht</span><b>${daysBetween(t.tx, t.cijfersNa)} dagen voor de cijfers van ${fmtShort(t.cijfersNa)}</b></div>` : ''}
-    <div class="kvrow"><span>Vorige keer${prev ? ' (' + fmtShort(prev.datum) + ')' : ''}</span><b>${ev == null || ee == null ? '–' : ev >= ee ? 'verwachting gehaald' : 'verwachting gemist'}</b></div>
-    ${ev != null && ee != null ? `<p class="small muted" style="margin:4px 0 0">winst per aandeel ${fmtMoney(ev)} tegen ${fmtMoney(ee)} verwacht</p>` : ''}</section>`;
-}
-function bedrijfBox(t){
-  const b = D.bedrijven[t.ticker] || {};
-  if (!b.marktwaarde && !b.industrie) return '';
-  return `<section class="box"><h3 style="margin-bottom:6px">Bedrijf</h3>
-    <div class="kvrow"><span>Marktwaarde</span><b>${fmtCap(b.marktwaarde)}</b></div>
-    <div class="kvrow"><span>Grootte</span><b>${!b.marktwaarde ? '–' : b.marktwaarde < 2e9 ? 'klein bedrijf (&lt; $2 mrd)' : b.marktwaarde < 10e9 ? 'middelgroot' : 'groot'}</b></div>
-    <div class="kvrow"><span>Sector</span><b>${esc(t.sector)}${b.industrie ? ' · ' + esc(b.industrie) : ''}</b></div>
-    ${b.marktwaarde && b.marktwaarde < 2e9 ? '<p class="small muted" style="margin:4px 0 0">Bij kleine bedrijven valt een aankoop van een politicus meer op dan bij een reus als Apple.</p>' : ''}</section>`;
-}
-function opdrachtenBox(t){
-  const os = (D.opdrachten[t.ticker] || []).slice(0, 5);
-  if (!os.length) return '';
-  const mw = (D.bedrijven[t.ticker] || {}).marktwaarde;
-  return `<section class="box"><div class="sec-h" style="margin:0 0 4px"><h3>Overheidsopdrachten</h3>${t.opdracht ? `<span class="pill sig">${fmtCap(t.opdracht.bedrag)} op ${fmtShort(t.opdracht.datum)}, ${daysBetween(t.tx, t.opdracht.datum)} d na de koop</span>` : ''}</div>
-    ${os.map(o => `<div class="kvrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span><b>${fmtCap(o.bedrag)}</b>${mw ? ` <span class="xs muted">(${fmtNum(o.bedrag / mw * 100, 1)}% van de marktwaarde)</span>` : ''}${o.groot ? ' <span class="pill sig">groot</span>' : ''}</span><span class="small muted">${fmtShort(o.datum)}</span></div>
-      <div class="small muted">${esc(o.instantie || '')}${o.omschrijving ? ' · ' + esc(o.omschrijving) : ''}</div>${o.url && /^https?:/.test(o.url) ? `<a class="small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Bekijk op USAspending.gov</a>` : ''}</div>`).join('')}
-    <p class="xs muted" style="margin:6px 0 0">Gekoppeld op bedrijfsnaam via USAspending.gov; controleer de ontvanger via de link. Datum = datum van de eerste verplichting (gunning) van de opdracht. “Groot” = minstens $10 miljoen én minstens 1% van de huidige marktwaarde.</p></section>`;
-}
-const ACTIE_NL = {'markup by':'behandeld (markup) door', 'reported by':'gerapporteerd door', 'hearings by':'hoorzitting door', 'discharged from':'onttrokken aan', 'reported original measure':'eigen voorstel ingediend door'};
-function wetBox(t){
-  const w = t.wet; if (!w) return '';
-  const actie = ACTIE_NL[String(w.actie || '').toLowerCase()] || w.actie;
-  const dd = t.tx ? daysBetween(t.tx, w.datum) : null;
-  return `<section class="box"><h3 style="margin-bottom:6px">Wetgeving in de commissie</h3>
-    <div class="kvrow" style="display:block"><b>${esc(w.nummer || '')}</b>${w.titel ? ' · ' + esc(w.titel) : ''}
-      <div class="small muted">${esc(actie)} ${esc(w.commissie || '')} op ${fmtShort(w.datum)}${dd != null ? ` (${dd === 0 ? 'op de dag van de koop' : Math.abs(dd) + ' dagen ' + (dd > 0 ? 'na' : 'vóór') + ' de koop'})` : ''}</div>
-      <div class="small muted">Beleidsterrein: ${esc(w.beleid || '–')}</div>
-      ${w.url && /^https?:/.test(w.url) ? `<a class="small" href="${esc(w.url)}" target="_blank" rel="noopener noreferrer">Bekijk op Congress.gov</a>` : ''}</div>
-    <p class="xs muted" style="margin:6px 0 0">Grof signaal: gekoppeld via het beleidsterrein van het wetsvoorstel en de sector van het bedrijf, niet via het bedrijf zelf. Gebruikt de huidige commissies.</p></section>`;
-}
-function nieuwsBox(t){
-  const ns = (D.nieuws[t.ticker] || []).slice(0, 3);
-  if (!ns.length) return '';
-  return `<section class="box"><h3 style="margin-bottom:4px">Nieuws</h3>${ns.map(n => `<div class="kvrow" style="display:block">${n.url && /^https?:/.test(n.url) ? `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="font-weight:600;text-decoration:none">${esc(n.titel)}</a>` : `<b>${esc(n.titel)}</b>`}<div class="small muted">${esc(n.bron)} · ${fmtShort(n.datum)}</div></div>`).join('')}</section>`;
-}
-function roundBox(t){
-  const rs = t.round ? [t.round] : (t.rounds || []);
-  if (!rs.length) return '';
-  return `<section class="box"><h3 style="margin-bottom:4px">${rs.length === 1 ? 'Ronde' : rs.length + ' rondes'} (koop → verkoop)</h3>${rs.map(r => `<div class="kvrow" style="display:block"><span class="small">Gekocht ${fmtShort(r.buyTx)}${r.nBuys > 1 ? ' (' + r.nBuys + ' aankopen)' : ''} → verkocht ${fmtShort(r.saleTx)} · ${r.days} dagen · ${esc(r.kind)}</span><div class="small" style="margin-top:4px">Politicus ${pctEl(r.rW)} · Jij ${pctEl(r.rZ)}</div></div>`).join('')}</section>`;
-}
-function openTrade(id){
-  const t = D.trades[id]; if (!t) return;
-  const dlg = $('#dlg');
-  const sigs = t.sig.map(s => s === 'commissie-match' && t.cm ? 'commissie-match · ' + t.cm : s);
-  const two = cijfersBox(t) + bedrijfBox(t);
-  dlg.innerHTML = `<div class="d-h"><div style="min-width:0">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${t.strong ? '<span class="pill strong">sterk</span>' : ''}<h2 id="dlgTitle" style="font-size:24px">${esc(t.ticker)}</h2><span class="muted">${esc(t.bedrijf)}</span>${starBtn('tic', t.ticker, t.ticker)}</div>
-      <div class="small muted" style="margin-top:4px">${typePill(t.type)} ${esc(t.polName)} (${esc(polMeta(t.pol))}) · ${esc(t.rangeFull)}${D.eurusd ? ' (' + eurRange(t.rangeFull) + ')' : ''}${t.status ? ` · <b style="color:${t.status === 'nog in bezit' ? 'var(--pos)' : 'var(--muted)'}">${esc(t.status)}</b>` : ''}</div></div>
-      <button class="iconbtn" type="button" data-close aria-label="Sluiten">×</button></div>
-    <div class="d-b">
-      ${sigs.length ? `<div class="pills">${sigs.map(s => `<span class="pill sig">${esc(s)}</span>`).join('')}</div>` : ''}
-      ${t.sigExpired && t.sigExpired.length ? `<details class="box" style="padding:10px 14px"><summary class="small" style="cursor:pointer"><b>Verlopen signalen (${t.sigExpired.length})</b> <span class="muted">· ${esc(t.expiredWhy)}</span></summary><div class="pills" style="margin-top:8px">${t.sigExpired.map(s => `<span class="pill">${esc(s === 'commissie-match' && t.cm ? 'commissie-match · ' + t.cm : s)}</span>`).join('')}</div></details>` : ''}
-      <div class="kv4">
-        <div><span class="xs">Werkelijk moment</span><b>${fmtDate(t.tx)}</b><span class="xs">slotkoers ${fmtMoney(t.pT)}</span></div>
-        <div><span class="xs">Zichtbaar moment</span><b>${fmtDate(t.mel)}</b><span class="xs">slotkoers ${fmtMoney(t.pM)}${t.delay != null ? ' · ' + t.delay + ' d later' : ''}</span></div>
-        <div><span class="xs">Politicus</span>${pctEl(t.rT)}<span class="xs">koers nu ${fmtMoney(t.pN)}${eur(t.pN) ? ' (' + fmtEur(eur(t.pN)) + ')' : ''}</span></div>
-        <div><span class="xs">Jij</span>${pctEl(t.rM)}<span class="xs">vanaf zichtbaar</span></div></div>
-      <div class="chart" id="chartBox">${needsLoad(t) ? '<div class="empty">Koersgrafiek laden…</div>' : chartSvg(t)}</div>
-      ${two ? `<div class="two">${two}</div>` : ''}
-      ${insiderBox(t)}${opdrachtenBox(t)}${wetBox(t)}${nieuwsBox(t)}${roundBox(t)}
-      ${t.link && /^https?:/.test(t.link) ? `<p class="small" style="margin:0"><a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">Originele melding bekijken</a></p>` : ''}
-      <p class="xs muted" style="margin:0">Rendement = koers van het aandeel, niet het resultaat van de politicus · geen beleggingsadvies</p>
-    </div>`;
-  if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
-  dlg.scrollTop = 0;
-  dlg.dataset.trade = String(id);
-  if (needsLoad(t)) loadHist(t.ticker).then(() => { const box = $('#chartBox'); if (box && dlg.open && dlg.dataset.trade === String(id)) box.innerHTML = chartSvg(t); });
-}
-function needsLoad(t){ return D.histDir && !D.hist[t.ticker] && !D.histTried.has(t.ticker); }
-async function loadHist(tk){
-  D.histTried.add(tk);
-  try {
-    const file = tk.toUpperCase().replace(/[^A-Z0-9.\-]/g, '_');
-    const res = await fetch(D.histDir + encodeURIComponent(file) + '.json?t=' + encodeURIComponent(D.updated || Date.now()));
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    D.hist[tk] = normH(await res.json());
-  } catch (e) { /* geen koersbestand */ }
-}
-['dlg', 'uitleg', 'week'].forEach(id => $('#' + id).addEventListener('click', e => {
-  if (e.target.closest('[data-close]') || e.target === e.currentTarget) e.currentTarget.close ? e.currentTarget.close() : e.currentTarget.removeAttribute('open');
-}));
-
-/* ================= uitleg ================= */
-function openUitleg(){
-  const u = $('#uitleg');
-  u.innerHTML = `<div class="d-h"><h2 id="uitlegTitle" style="font-size:22px">Uitleg</h2><button class="iconbtn" type="button" data-close aria-label="Sluiten">×</button></div>
-  <div class="d-b uitleg">
-    <h3>Werkelijk en zichtbaar moment</h3>
-    <p><b>Werkelijk moment</b> = de transactiedatum: wanneer de politicus handelde. <b>Zichtbaar moment</b> = de meldingsdatum: wanneer jij de trade kon zien. Meldingen komen tot 45 dagen na de trade binnen (soms later). <b>Politicus</b> = koers nu tegenover de slotkoers op het werkelijke moment. <b>Jij</b> = koers nu tegenover het zichtbare moment; dat had je als volger in de praktijk kunnen halen.</p>
-    <h3>Koopsignalen</h3>
-    <p>Signalen staan alleen bij aankopen. Een koopsignaal is <b>actief</b> als de aankoop in de laatste 45 dagen is gemeld én de politicus het aandeel nog heeft. Bij een deelverkoop blijft het actief, met het label “deels verkocht”. Daarna verlopen de signalen: ze staan niet meer bij de trade, maar je vindt ze nog in het detailvenster onder “Verlopen signalen”. “Koop vlak voor cijfers” verloopt al eerder, zodra de cijfers zijn gepubliceerd.</p>
-    <ul>
-      <li><b>Commissie-match</b>: de politicus zit in een commissie die over de sector of branche van het bedrijf gaat. Grove indeling op basis van de huidige commissies; controleer zelf.</li>
-      <li><b>Insider koopt ook</b>: een bestuurder, commissaris of grootaandeelhouder van het bedrijf kocht binnen 30 dagen ook (alleen gewone aankopen, geen opties of toekenningen). <b>Eerste insider-aankoop in X jaar</b>: daarvoor kochten insiders lange tijd niet.</li>
-      <li><b>Onder koers politicus</b>: het aandeel staat nu lager dan op het werkelijke moment, dus je kunt goedkoper instappen dan de politicus. Een koers kan ook om een goede reden gedaald zijn; kijk naar het nieuws.</li>
-      <li><b>Koop vlak voor cijfers</b>: gekocht binnen 30 dagen vóór de kwartaalcijfers.</li>
-      <li><b>Wetgeving in commissie</b>: binnen 30 dagen vóór of na de aankoop deed een commissie van de politicus iets met een wetsvoorstel over de sector van het bedrijf (hoorzitting, behandeling of rapport; een enkele doorverwijzing telt niet). Grof signaal op basis van het beleidsterrein (bron: Congress.gov). In de backtest telt het alleen als de actie vóór het zichtbare moment plaatsvond.</li>
-      <li><b>Overheidsopdracht na koop</b>: het bedrijf kreeg binnen 90 dagen na de aankoop een Amerikaanse overheidsopdracht van minstens $10 miljoen én minstens 1% van zijn marktwaarde (bron: USAspending.gov, gekoppeld op bedrijfsnaam). In de backtest telt dit alleen als de opdracht al bekend was op het zichtbare moment.</li>
-      <li><b>Cluster kopen</b>: andere politici kochten binnen 14 dagen hetzelfde aandeel (gemengd: niet allemaal kopen).</li>
-      <li><b>Klein bedrijf</b>: marktwaarde onder $2 miljard. <b>Groot bedrag</b>: ondergrens van de bandbreedte vanaf $250.001. <b>Nieuwe positie</b>: de eerste aankoop van dit aandeel door deze politicus in de data. Hoe laat een trade gemeld is, zie je in het detailvenster bij het zichtbare moment.</li>
-      <li><b>Sterk</b>: commissie-match én (insider koopt ook, onder koers politicus of overheidsopdracht na koop).</li>
-    </ul>
-    <h3>Rondes</h3>
-    <p>Per politicus, aandeel en eigenaar (zelf, partner, gezamenlijk) koppelen we elke verkoop aan de eerdere aankopen die nog openstonden. Een volledige verkoop of een verkoop met onbekende omvang sluit ze af; een deelverkoop niet. Bij meerdere aankopen gebruiken we de gemiddelde slotkoers.</p>
-    <h3>Track record</h3>
-    <p>Gemeten vanaf het zichtbare moment. Bij kopen telt een koersstijging als “goede kant op”, bij verkopen een daling. Aandelen stijgen op lange termijn vaker dan ze dalen, dus bij kopen ligt dit al snel boven 50%. Kleine aantallen zeggen weinig.</p>
-    <h3>Werken de signalen?</h3>
-    <p>Op het tabblad Signalen zie je per signaal hoe aankopen het in het verleden deden vanaf het zichtbare moment, vergeleken met alle aankopen. Kleine aantallen zeggen weinig, en wat vroeger werkte, hoeft dat niet te blijven doen.</p>
-    <h3>Dollars en euro's</h3>
-    <p>Koersen en rendementen zijn in dollars. Bedragen en koersen in euro zijn omgerekend met de wisselkoers van vandaag, dus een benadering. Als je in euro belegt, kan je rendement anders uitvallen door de wisselkoers.</p>
-    <h3>Goed om te weten</h3>
-    <ul><li>Bedragen zijn bandbreedtes zoals gemeld, geen exacte bedragen.</li><li>Rendement is het koersrendement van het aandeel, niet het exacte resultaat van de politicus. De koers op een moment is de slotkoers van die dag.</li>
-      <li>Alleen huidige Congresleden; opties en obligaties tellen niet mee. ETF's staan erin met een label.</li><li>Je volglijst en je vorige bezoek worden alleen in deze browser bewaard.</li>
-      <li>Signalen zijn aanwijzingen om verder te kijken, geen bewijs van iets onrechtmatigs en geen beleggingsadvies.</li></ul>
-  </div>`;
-  if (typeof u.showModal === 'function') u.showModal(); else u.setAttribute('open', '');
-}
-$('#uitlegBtn').addEventListener('click', openUitleg);
-
-/* ================= navigatie en events ================= */
-function renderTabs(){
-  $('#tabs').innerHTML = TABS.map(([id, l]) => `<button class="tab" type="button" role="tab" aria-controls="p-${id}" aria-selected="${S.tab === id}" data-tab="${id}">${ICON[id]}<span>${l}</span></button>`).join('');
-  TABS.forEach(([id]) => { $('#p-' + id).hidden = S.tab !== id; });
-}
-const R = {nieuw:renderNieuw, trades:renderTrades, politici:renderPolitici, signalen:renderSignalen, volglijst:renderVolglijst};
-function render(){ if (D) R[S.tab](); }
-function setTab(id){ S.tab = id; store.set('ks.tab', id); if (id !== 'trades') { S.fopen = false; $('#backdrop').classList.remove('on'); } renderTabs(); render(); window.scrollTo(0, 0); }
-function closeDialogs(){ ['dlg', 'uitleg', 'week'].forEach(id => { const d = $('#' + id); if (d.open) d.close ? d.close() : d.removeAttribute('open'); }); }
-
-document.addEventListener('click', e => {
-  const t = e.target;
-  const tab = t.closest('[data-tab]'); if (tab) { closeDialogs(); return setTab(tab.dataset.tab); }
-  if (t.closest('[data-uitleg]')) return openUitleg();
-  const star = t.closest('[data-star]');
-  if (star) {
-    e.stopPropagation();
-    const k = star.dataset.star, id = star.dataset.id, list = S.watch[k];
-    const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); else list.push(id);
-    store.set('ks.watch', S.watch);
-    star.setAttribute('aria-pressed', String(list.includes(id)));
-    if (!t.closest('dialog')) render();
-    return;
-  }
-  const so = t.closest('[data-sort]');
-  if (so) {
-    const [key, col] = so.dataset.sort.split('|'); const st = S.sort[key];
-    if (st.k === col) st.d = -st.d; else { st.k = col; st.d = ['polName', 'ticker', 'name'].includes(col) ? 1 : -1; }
-    render(); return;
-  }
-  const np = t.closest('[data-nperiod]'); if (np) { S.nperiod = np.dataset.nperiod; render(); return; }
-  if (t.closest('[data-goto-signals]')) { S.f = F0(); S.f.sig = 'actief'; S.q = ''; $('#q').value = ''; S.tview = 'trades'; S.sort.trades = {k:'score', d:-1}; renderFilters(); setTab('trades'); return; }
-  const srch = t.closest('[data-search]'); if (srch) { S.q = srch.dataset.search; $('#q').value = S.q; S.tview = 'trades'; setTab('trades'); return; }
-  if (t.closest('#fbtn')) { S.fopen = !S.fopen; renderTradesControls(); return; }
-  if (t.closest('[data-fclose]') || t.id === 'backdrop') { S.fopen = false; renderTradesControls(); return; }
-  const unf = t.closest('[data-unf]'); if (unf) { S.f[unf.dataset.unf] = unf.dataset.unf === 'periode' ? 'all' : ''; renderFilters(); renderTrades(); return; }
-  if (t.closest('[data-reset]')) { S.f = F0(); renderFilters(); renderTrades(); return; }
-  const tv = t.closest('[data-tview]'); if (tv) { S.tview = tv.dataset.tview; renderTrades(); return; }
-  const mo = t.closest('[data-more]'); if (mo) { const k = mo.dataset.more; S.lim[k] = (S.lim[k] || 100) + 100; render(); return; }
-  if (t.closest('[data-back]')) { S.polDetail = null; render(); window.scrollTo(0, 0); return; }
-  const pt = t.closest('[data-ptab]'); if (pt) { S.ptab = pt.dataset.ptab; render(); return; }
-  const trb = t.closest('[data-trt]'); if (trb) { S.trType = trb.dataset.trt; render(); return; }
-  const bth = t.closest('[data-bth]'); if (bth) { S.bth = bth.dataset.bth; render(); return; }
-  if (t.closest('[data-week]')) { openWeek(); return; }
-  const cp = t.closest('[data-copy]'); if (cp) { const el = $('#' + cp.dataset.copy); if (el) copyText(el.value, cp); return; }
-  const cpt = t.closest('[data-copytext]'); if (cpt) { copyText(cpt.dataset.copytext, cpt); return; }
-  if (t.closest('[data-import]')) { const w = decWatch(($('#importCode') || {}).value || ''); const msg = $('#importMsg'); if (!w) { if (msg) msg.textContent = 'Deze code wordt niet herkend.'; return; } const n = mergeWatch(w); render(); const m2 = $('#importMsg'); if (m2) m2.textContent = n + ' nieuwe items toegevoegd.'; return; }
-  if (t.closest('dialog') && !t.closest('#week')) return;
-  const rr = t.closest('[data-round]'); if (rr) { const r = D.roundById.get(+rr.dataset.round); if (r) openTrade(r.sale.id); return; }
-  const op = t.closest('[data-openpos]'); if (op) { const o = D.open[+op.dataset.openpos]; if (o) openTrade(o.buys[o.buys.length - 1].id); return; }
-  const tr = t.closest('[data-trade]'); if (tr) { openTrade(+tr.dataset.trade); return; }
-  const pr = t.closest('[data-pol]'); if (pr) { S.polDetail = pr.dataset.pol; S.ptab = 'overzicht'; if (S.tab !== 'politici') setTab('politici'); else { render(); window.scrollTo(0, 0); } }
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && S.fopen) { S.fopen = false; renderTradesControls(); return; }
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  const el = e.target;
-  if (el.matches && el.matches('[role="button"][data-trade], [role="button"][data-pol], [role="button"][data-search], [role="button"][data-openpos], tr[data-round], tr[data-openpos]')) { e.preventDefault(); el.click(); }
-});
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'minN') { S.minN = t.checked; render(); return; }
-  if (t.matches('[data-hzsel]')) { S.hz = t.value; render(); return; }
-  if (t.matches('[data-trtsel]')) { S.trType = t.value; render(); return; }
-  if (t.matches('[data-msort]')) { const k = t.dataset.msort; S.sort[k] = {k:t.value, d:['polName', 'ticker'].includes(t.value) ? 1 : -1}; render(); return; }
-  const f = t.closest('[data-filter]'); if (f) { S.f[f.dataset.filter] = f.value; renderTrades(); }
-});
-let qTimer = null;
-document.addEventListener('input', e => {
-  if (e.target.id === 'q') { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); renderTrades(); }, 150); }
-  if (e.target.id === 'pq') { clearTimeout(qTimer); const pos = e.target.selectionStart; qTimer = setTimeout(() => { S.pq = e.target.value.trim(); renderPolitici(); const el = $('#pq'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) {} } }, 200); }
-});
 
 /* ================= laden ================= */
-function fmtUpdated(v){
-  const d = new Date(v);
-  if (isNaN(d)) return String(v);
-  return new Intl.DateTimeFormat('nl-NL', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}).format(d);
-}
 async function load(){
-  let raw = null, sample = false, reason = '';
+  let raw = null;
   try {
     const res = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    raw = await res.json();
-    if (!raw || !Array.isArray(raw.trades)) throw new Error('onverwachte structuur');
-  } catch (err) {
-    sample = true; raw = makeSample();
-    reason = location.protocol === 'file:' ? ' De pagina is lokaal geopend (file://); browsers blokkeren dan het inlezen van data.json.' : '';
-  }
-  D = prepare(raw);
+    if (res.ok) raw = await res.json();
+  } catch(e) {}
+  const sample = !raw || !Array.isArray(raw.trades) || !raw.trades.length;
+  D = prepare(sample ? makeSample() : raw);
+  D.sample = sample;
   buildRounds();
-  $('#updated').textContent = 'Bijgewerkt ' + (D.updated ? fmtUpdated(D.updated) : 'onbekend');
-  if (sample) { const b = $('#banner'); b.innerHTML = `<div><b>Voorbeelddata.</b> data.json is niet gevonden of niet leesbaar, dus je ziet fictieve politici, bedrijven en koersen.${esc(reason)}</div>`; b.hidden = false; }
-  if (location.hash.startsWith('#volg=')) { const keep = $('#banner').hidden ? '' : $('#banner').innerHTML; importFromHash(); if (keep) $('#banner').innerHTML = keep + $('#banner').innerHTML; }
-  renderFilters(); renderTabs(); render();
+  $('#stamp').innerHTML = D.updated ? 'Bijgewerkt <b>' + esc(fmtShort(String(D.updated).slice(0, 10))) + '</b>' : '';
+  render();
 }
-renderTabs();
 load();
 })();
 </script>
