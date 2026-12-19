@@ -1124,6 +1124,9 @@ function render(keepScroll){
 }
 window.addEventListener('hashchange', () => { S.pg = {}; render(); });
 
+/* ================= alleen-lezen toegang voor analyse (scripts/diag_backtest.mjs) ================= */
+window.KR_DEBUG = {get D(){ return D; }, btData, koopGroepen, verkoopSignalen};
+
 /* ================= laden ================= */
 async function load(){
   let raw = null;
