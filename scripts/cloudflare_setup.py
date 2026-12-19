@@ -360,8 +360,11 @@ def main():
         fout("Secrets CLOUDFLARE_SETUP_TOKEN en/of CLOUDFLARE_ACCOUNT_ID ontbreken.")
     try:
         cf("GET", "/user/tokens/verify")
-    except CFError as e:
-        waarschuw(f"Token-controle gaf een fout ({e}). Bij een account-token is dat normaal; ik ga door.")
+    except CFError:
+        try:
+            cf("GET", f"/accounts/{ACC}/tokens/verify")
+        except CFError as e:
+            waarschuw(f"Token-controle gaf een fout ({e}); ik ga door, de volgende API-calls laten zien of het werkt.")
     try:
         STAPPEN[stap]()
     except CFError as e:
