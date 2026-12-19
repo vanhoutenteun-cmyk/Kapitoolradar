@@ -1,0 +1,59 @@
+name: Analyse backtest
+
+# Draait de backtest van een branch (standaard: herbouw) op de echte data van de laatste geslaagde run
+# en print een samenvatting in de log. Verandert niets aan de site of de data.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch met de site"
+        type: string
+        default: herbouw
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.branch }}
+          path: branch
+      - name: Laatste geslaagde data-run zoeken
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/update.yml/runs?status=success&per_page=10" \
+                 --jq '.workflow_runs[].id' | while read r; do
+                   n=$(gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts" --jq '[.artifacts[] | select(.name=="github-pages" and .expired==false)] | length')
+                   if [ "$n" -gt 0 ]; then echo "$r"; break; fi
+                 done)
+          echo "Data uit run $id"; echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Site klaarzetten
+        run: |
+          mkdir -p site && tar -xf artifact/artifact.tar -C site && cp branch/index.html site/index.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Playwright installeren
+        run: |
+          npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: Analyse
+        run: |
+          (cd site && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          cp scripts/diag_backtest.mjs ./diag.mjs
+          node diag.mjs http://localhost:8765/index.html
