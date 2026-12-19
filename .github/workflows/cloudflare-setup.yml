@@ -1,7 +1,7 @@
 name: Cloudflare-setup (fase 1)
 
 # Handmatig starten: Actions > Cloudflare-setup (fase 1) > Run workflow, en kies een stap.
-# Volgorde: status -> zone -> access -> pages -> (nameservers omgezet) -> domein. Zie CLOUDFLARE.md.
+# Volgorde: status -> zone -> pages -> access -> (nameservers omgezet) -> domein. Zie CLOUDFLARE.md.
 # Secrets: CLOUDFLARE_SETUP_TOKEN (tijdelijk, ruime rechten), CLOUDFLARE_ACCOUNT_ID, CF_ACCESS_EMAILS.
 # De repo is publiek, dus de logs ook. Het script print geen e-mailadressen.
 
@@ -11,7 +11,7 @@ on:
       stap:
         description: "Welke stap"
         type: choice
-        options: [status, diagnose, zone, access, pages, domein]
+        options: [status, diagnose, zone, pages, access, domein]
         default: status
       team:
         description: "Teamnaam voor Zero Trust (alleen bij 'access', wordt <team>.cloudflareaccess.com)"

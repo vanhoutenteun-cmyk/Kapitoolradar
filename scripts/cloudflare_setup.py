@@ -3,8 +3,8 @@
 Draait vanuit .github/workflows/cloudflare-setup.yml. Stappen:
   status  - laat zien wat er al staat (verandert niets)
   zone    - kapitoolradar.nl toevoegen, DNS-records importeren, nameservers tonen
-  access  - Zero Trust-organisatie, One-time PIN, testerspolicy en Access-applicatie
-  pages   - Pages-project aanmaken (alleen als Access de pages.dev-hostnamen al afschermt)
+  access  - One-time PIN, testerspolicy en Access-applicatie (na 'pages')
+  pages   - leeg Pages-project aanmaken (nog geen deploy, dus niets zichtbaar)
   domein  - eigen domein koppelen; verwijdert de oude GitHub Pages-records (alleen als de zone actief is)
 
 De repo is publiek, dus de logs ook. E-mailadressen van testers worden daarom nooit geprint.
@@ -264,38 +264,51 @@ def stap_access():
         pol = cf("POST", f"/accounts/{ACC}/access/policies", pol_body)
         print(f"Policy aangemaakt: {len(emails)} e-mailadres(sen).")
 
-    app_body = {
-        "name": APP_NAAM,
-        "type": "self_hosted",
-        "domain": DOMEIN,
-        "destinations": [{"type": "public", "uri": h} for h in HOSTS],
-        "session_duration": "168h",
-        "allowed_idps": [idp["id"]],
-        "auto_redirect_to_identity": True,
-        "app_launcher_visible": False,
-        "policies": [{"id": pol["id"], "precedence": 1}],
-    }
-    app = zoek_app()
-    if app:
-        app = cf("PUT", f"/accounts/{ACC}/access/apps/{app['id']}", app_body)
-        print("Access-applicatie bijgewerkt.")
-    else:
-        app = cf("POST", f"/accounts/{ACC}/access/apps", app_body)
-        notice("Access-applicatie aangemaakt.")
+    def app_body(hosts):
+        return {
+            "name": APP_NAAM,
+            "type": "self_hosted",
+            "domain": hosts[0],
+            "destinations": [{"type": "public", "uri": h} for h in hosts],
+            "session_duration": "168h",
+            "allowed_idps": [idp["id"]],
+            "auto_redirect_to_identity": True,
+            "app_launcher_visible": False,
+            "policies": [{"id": pol["id"], "precedence": 1}],
+        }
+
+    def opslaan(hosts):
+        bestaand = zoek_app()
+        if bestaand:
+            return cf("PUT", f"/accounts/{ACC}/access/apps/{bestaand['id']}", app_body(hosts))
+        return cf("POST", f"/accounts/{ACC}/access/apps", app_body(hosts))
+
+    if not zoek_project():
+        fout("Pages-project bestaat nog niet. Draai eerst de stap 'pages', dan kan Access pages.dev afschermen.")
+    try:
+        app = opslaan(HOSTS)
+        notice("Access-applicatie opgeslagen voor alle hostnamen.")
+    except CFError as e:
+        if not e.code(12130):
+            raise
+        pages_hosts = [h for h in HOSTS if h.endswith(PAGES_HOST)]
+        app = opslaan(pages_hosts)
+        waarschuw(f"{DOMEIN} en www kon Cloudflare nog niet toevoegen ({e}). Waarschijnlijk omdat de zone nog "
+                  "niet actief is. pages.dev is wel afgeschermd. Draai 'access' opnieuw zodra de zone actief is.")
     print("Afgeschermd: " + ", ".join(sorted(app_hosts(app))))
 
 
 def stap_pages():
-    app = zoek_app() if zoek_org() else None
-    if not app or not {PAGES_HOST, f"*.{PAGES_HOST}"} <= app_hosts(app):
-        fout("Access schermt de pages.dev-hostnamen nog niet af. Draai eerst de stap 'access', "
-             "anders staat de data na de eerste deploy publiek op pages.dev.")
+    # Een leeg project heeft geen deploy en toont dus niets. De eerste deploy komt pas uit 'Data bijwerken',
+    # en die deployt alleen naar Cloudflare als het secret CLOUDFLARE_API_TOKEN bestaat.
     proj = zoek_project()
     if proj:
         print(f"Pages-project bestaat al: {proj.get('subdomain')}")
     else:
         proj = cf("POST", f"/accounts/{ACC}/pages/projects", {"name": PROJECT, "production_branch": "main"})
         notice(f"Pages-project aangemaakt: {proj.get('subdomain')}")
+    if not zoek_org() or not (zoek_app() and {PAGES_HOST, f"*.{PAGES_HOST}"} <= app_hosts(zoek_app())):
+        waarschuw("Access schermt pages.dev nog niet af. Draai nu 'access' en zet CLOUDFLARE_API_TOKEN pas daarna.")
     if proj.get("subdomain") and proj["subdomain"] != PAGES_HOST:
         waarschuw(f"Het project kreeg subdomein {proj['subdomain']} in plaats van {PAGES_HOST}. "
                   "Pas HOSTS in dit script aan en draai 'access' opnieuw.")

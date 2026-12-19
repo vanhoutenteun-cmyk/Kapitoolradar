@@ -28,9 +28,11 @@ Zolang stap 6 niet gedaan is, blijft GitHub Pages gewoon deployen en blijft de h
    - `status`: laat zien wat er al staat, verandert niets.
    - `zone`: voegt kapitoolradar.nl toe, importeert de DNS-records en toont de nameservers.
      Controleer de MX/TXT-records in de log en zet daarna zelf de nameservers om bij je registrar.
-   - `access`: Zero Trust-organisatie, One-time PIN, policy en Access-applicatie voor alle vier de hostnamen.
-     Lukt de organisatie niet via de API, dan zegt de log dat je die eenmalig in het dashboard moet aanmaken.
-   - `pages`: maakt het Pages-project aan. Weigert als Access pages.dev nog niet afschermt.
+   - Zero Trust zet je eenmalig zelf aan in het dashboard (teamnaam, Free-plan); via de API kan dat niet.
+   - `pages`: maakt een leeg Pages-project aan (nog geen deploy, dus niets zichtbaar). Access kan pages.dev
+     pas afschermen als het project bestaat.
+   - `access`: One-time PIN, policy en Access-applicatie. Zolang de zone nog niet actief is, schermt Cloudflare
+     alleen de pages.dev-hostnamen af; draai `access` opnieuw zodra de zone actief is.
 5. Maak nu het deploy-token (stap 2 hieronder, alleen Pages Edit), zet het als `CLOUDFLARE_API_TOKEN`
    en start "Data bijwerken" met de hand. Test `https://kapitoolradar.pages.dev` in een privévenster.
 6. Zodra Cloudflare de zone actief meldt (na het omzetten van de nameservers): `domein`.
