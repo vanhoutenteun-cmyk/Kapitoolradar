@@ -213,6 +213,14 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .btl .c-a{grid-area:a}.btl .c-b{grid-area:b}.btl .c-z{grid-area:z}.btl .c-x{display:none}
 }
 
+.btt .tr{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 90px 100px 90px 90px}
+@media (max-width:900px){
+  .btt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a r" "s e" "g c"}
+  .btt .tr.head{display:none}
+  .btt .c-a{grid-area:a}.btt .c-s{grid-area:s}.btt .c-r{grid-area:r}.btt .c-e{grid-area:e;align-self:start}.btt .c-g{grid-area:g}.btt .c-c{grid-area:c;text-align:right}
+  .btt .c-g::before{content:"gegeven "}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub{display:inline;margin-left:4px}
+}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -891,37 +899,32 @@ function btData(){
   return (D._bt = {rows, groups});
 }
 function viewBacktest(){
-  const {rows, groups} = btData();
-  const sig = groups.filter(g => !g.base && g.n).sort((a, b) => (b.n >= MIN_BT) - (a.n >= MIN_BT) || (b.avg - a.avg));
-  const base = groups.filter(g => g.base);
-  const empty = groups.filter(g => !g.base && !g.n);
-  const row = g => {
-    const lowN = g.n < MIN_BT;
-    const list = g.list.slice().sort((a, b) => b.t.closed.mel < a.t.closed.mel ? -1 : 1);
-    return `<details class="${g.base ? 'base' : ''}"><summary${lowN ? ' class="lowN"' : ''}>
-      <div class="c-n name">${esc(g.label)}<span class="xs muted">${g.desc ? esc(g.desc) + ' · ' : ''}${g.n} ${g.n === 1 ? 'signaal' : 'signalen'}${lowN ? ' · te weinig om iets te zeggen' : ''}</span></div>
-      <div class="c-g r"><span class="big ${g.avg == null ? '' : g.avg >= 0 ? 'up' : 'down'}"${lowN ? ' style="opacity:.5"' : ''}>${fmtPct(g.avg)}</span><div class="xs muted">gemiddeld</div></div>
-      <div class="c-w r"><span class="num small">${g.win == null ? '–' : fmtNum(g.win, 0) + '%'}</span><span class="xs muted mob"> met winst</span><div class="bar"><i style="width:${g.win || 0}%"></i></div></div>
-      <div class="c-x r">${chg(g.med)}</div>
-      <div class="c-x r num small">${g.days == null ? '–' : fmtNum(g.days, 0) + ' d'}</div>
-      <div class="c-x r num small">${g.n}</div>
-      <div class="arrow">›</div></summary>
-      <div class="btl"><div class="tbl" style="border:0;border-radius:0;background:transparent">${list.slice(0, 50).map(x => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(x.t.ticker)}">
-        <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(x.t.ticker)}</b><span>${esc(x.t.bedrijf)}</span></div></div>
-        <div class="c-x small" style="min-width:0">${esc(x.t.polName)}</div>
-        <div class="c-b date">gemeld ${fmtShort(x.t.mel)} → verkoop gemeld ${fmtShort(x.t.closed.mel)}</div>
-        <div class="c-x r num small">${x.days} d</div>
-        <div class="c-z r">${chg(x.r)}</div></div>`).join('')}
-        ${list.length > 50 ? `<div class="more xs muted">en nog ${list.length - 50}</div>` : ''}</div></div></details>`;
-  };
-  const head = '<div class="head"><div>Signaal</div><div class="r">Resultaat</div><div class="r">Met winst</div><div class="r">Mediaan</div><div class="r">Houdduur</div><div class="r">Aantal</div><div></div></div>';
-  return `<div class="page-h" style="flex-wrap:wrap"><div><h1>Backtest</h1>
-      <div class="small muted" style="margin-top:3px">Wat leverde elk koopsignaal op? Alleen aankopen die de politicus inmiddels volledig verkocht heeft (${rows.length} posities).</div></div></div>
-    <div class="bt">${head}${sig.map(row).join('') || '<div class="empty">Nog geen afgesloten posities met signalen.</div>'}</div>
-    <h3 style="margin:22px 2px 8px">Ter vergelijking</h3>
-    <div class="bt">${head}${base.map(row).join('')}</div>
-    ${empty.length ? `<p class="note">Geen afgesloten posities voor: ${empty.map(g => esc(g.label)).join(', ')}.</p>` : ''}
-    <p class="note"><b>Resultaat</b> = koers van de melding van de aankoop tot de melding van de volledige verkoop: wat je als volger had kunnen halen, zonder kosten, dividend of belasting. Een aankoop met meerdere signalen telt bij elk signaal mee. Signalen = wat bekend was op het moment van de melding. Deelverkopen en posities die nog open zijn tellen niet mee. Grijs = minder dan ${MIN_BT} posities. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
+  // Elke regel = één koopsignaal dat is afgesloten doordat de politicus volledig verkocht.
+  const rows = btData().rows.filter(x => x.sig.length)
+    .sort((a, b) => a.t.closed.mel < b.t.closed.mel ? 1 : a.t.closed.mel > b.t.closed.mel ? -1 : 0);
+  const INLEG = 1000;
+  const eur = v => (v < 0 ? '−€' : '€') + Math.abs(Math.round(v)).toLocaleString('nl-NL');
+  const winst = rows.filter(x => x.r > 0).length;
+  const totaal = rows.reduce((sum, x) => sum + INLEG * x.r / 100, 0);
+  const LIM = 25, list = S.more ? rows : rows.slice(0, LIM);
+  const summary = `<div class="strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div><div class="lbl">Afgesloten koopsignalen</div><div class="val">${rows.length}</div></div>
+    <div><div class="lbl">Met winst</div><div class="val">${winst} <span class="xs muted" style="font-family:var(--sans);font-weight:400">van ${rows.length}</span></div></div>
+    <div><div class="lbl">Samen verdiend, bij €${INLEG.toLocaleString('nl-NL')} per signaal</div><div class="val" style="color:${totaal >= 0 ? 'var(--up)' : 'var(--down)'}">${rows.length ? eur(totaal) : '–'}</div></div></div>`;
+  const table = rows.length ? `<div class="tbl btt">
+    <div class="tr head"><div>Aandeel</div><div>Koopsignaal</div><div>Signaal gegeven</div><div>Afgesloten</div><div class="r">Resultaat</div><div class="r">Op €${INLEG.toLocaleString('nl-NL')}</div></div>
+    ${list.map(x => { const v = INLEG * x.r / 100; return `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(x.t.ticker)}">
+      <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(x.t.ticker)}</b><span>${esc(x.t.bedrijf)}</span></div><div class="sub">${esc(x.t.polName)}</div></div>
+      <div class="c-s">${x.strong ? '<span class="tag strong">sterk</span> ' : ''}${sigTags(x.sig.map(sg => sg === 'onder koers bij melding' ? 'onder koers politicus' : sg), 2)}</div>
+      <div class="c-g date">${fmtShort(x.t.mel)}</div>
+      <div class="c-c date">${fmtShort(x.t.closed.mel)}<div class="sub">na ${x.days} dagen</div></div>
+      <div class="c-r r">${chg(x.r)}</div>
+      <div class="c-e r num small" style="color:${v >= 0 ? 'var(--up)' : 'var(--down)'};font-weight:600">${v >= 0 ? '+' : ''}${eur(v)}</div></div>`; }).join('')}
+    ${!S.more && rows.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rows.length}</button></div>` : ''}</div>`
+    : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
+  return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus verkocht?</div></div></div>
+    ${summary}${table}
+    <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de volledige verkoop gemeld werd; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities die nog open zijn of maar deels verkocht, staan hier niet in. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
 }
 
 /* ================= klikken ================= */
