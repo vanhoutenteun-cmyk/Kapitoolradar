@@ -10,6 +10,11 @@ on:
         description: "Branch met de site"
         type: string
         default: herbouw
+      script:
+        description: "Welke analyse"
+        type: choice
+        options: [diag_backtest, diag_basis]
+        default: diag_backtest
 
 permissions:
   contents: read
@@ -18,7 +23,7 @@ permissions:
 jobs:
   analyse:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
@@ -55,5 +60,5 @@ jobs:
         run: |
           (cd site && python3 -m http.server 8765 >/dev/null 2>&1 &)
           sleep 2
-          cp scripts/diag_backtest.mjs ./diag.mjs
+          cp "scripts/${{ inputs.script }}.mjs" ./diag.mjs
           node diag.mjs http://localhost:8765/index.html
