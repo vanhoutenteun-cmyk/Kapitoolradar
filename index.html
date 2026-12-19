@@ -159,6 +159,29 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .tt .c-p{grid-area:p}.tt .c-t{grid-area:t;text-align:right}.tt .c-d{grid-area:d}.tt .c-e{grid-area:e}.tt .c-b,.tt .c-m{display:none}
 }
 
+/* ===== Politici ===== */
+.pt .tr{grid-template-columns:minmax(200px,1.6fr) 80px 90px 90px 110px 110px 90px}
+.sortb{color:inherit;text-transform:inherit;letter-spacing:inherit;font-size:inherit}
+.sortb[aria-pressed="true"]{color:var(--text)}
+.party{display:inline-block;width:18px;text-align:center;font:700 11px/18px var(--mono);border-radius:4px;margin-right:6px}
+.party.D{background:rgba(76,141,255,.18);color:#7fb0ff}.party.R{background:rgba(234,57,67,.16);color:#ff7b84}.party.I{background:var(--panel-2);color:var(--muted)}
+.lowN{color:var(--dim)}
+.lowN .chg{opacity:.45}
+.rt .tr{grid-template-columns:minmax(150px,1.3fr) minmax(170px,1.4fr) 70px 100px 100px}
+.kv5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.kv5>div{background:var(--panel);padding:11px 14px}
+.kv5 .lbl{font-size:11.5px;color:var(--muted)}.kv5 .val{font:600 19px/1.25 var(--mono);margin-top:2px}
+.coms{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+@media (max-width:900px){
+  .pt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n r" "s w"}
+  .pt .tr.head{display:none}
+  .pt .c-n{grid-area:n}.pt .c-r{grid-area:r}.pt .c-s{grid-area:s}.pt .c-w{grid-area:w;text-align:right}.pt .c-x{display:none}
+  .rt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a z" "b w"}
+  .rt .tr.head{display:none}
+  .rt .c-a{grid-area:a}.rt .c-b{grid-area:b}.rt .c-z{grid-area:z}.rt .c-w{grid-area:w;text-align:right}.rt .c-x{display:none}
+  .kv5{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -178,6 +201,7 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
     <a href="#/trades" data-route="trades">Trades</a>
     <a href="#/politici" data-route="politici">Politici</a>
     <a href="#/week" data-route="week">Week</a>
+    <a href="#/backtest" data-route="backtest">Backtest</a>
   </nav>
   <div class="stamp" id="stamp"></div>
 </div></header>
@@ -719,15 +743,111 @@ function viewAandeel(tkRaw){
   return head + chart + `<div class="grid2"><div><div class="o1">${sigHtml}</div><div class="o3">${tradesHtml}</div></div><div><div class="o2">${newsHtml}</div><div class="o4">${polHtml}</div></div></div>`;
 }
 
+/* ================= stap 4: politici met track record ================= */
+const MIN_N = 3;   // minder afgesloten rondes = te weinig om iets te zeggen
+const kamerNl = k => k === 'Senate' ? 'Senaat' : k === 'House' ? 'Huis' : (k || '');
+const partyBadge = p => `<span class="party ${esc(['D', 'R', 'I'].includes(p) ? p : 'I')}">${esc(p && p !== '–' ? p : '?')}</span>`;
+function polStats(){
+  if (D._polStats) return D._polStats;
+  const m = new Map(D.pols.map(p => [p.id, {p, trades:[], rondes:[]}]));
+  D.trades.forEach(t => { const x = m.get(t.pid); if (x) x.trades.push(t); });
+  D.rounds.forEach(r => { const x = m.get(r.pid); if (x && !r.partial && r.rZ != null) x.rondes.push(r); });
+  m.forEach(x => {
+    x.koop = x.trades.filter(t => t.type === 'koop').length;
+    x.verk = x.trades.length - x.koop;
+    x.n = x.rondes.length;
+    x.win = x.n ? x.rondes.filter(r => r.rZ > 0).length / x.n * 100 : null;
+    x.avg = x.n ? mean(x.rondes.map(r => r.rZ)) : null;
+    const h3 = x.trades.filter(t => t.type === 'koop' && t.hz && t.hz['3m'] != null).map(t => t.hz['3m']);
+    x.n3 = h3.length; x.avg3 = h3.length ? mean(h3) : null;
+    x.last = x.trades.reduce((a, t) => t.mel && (!a || t.mel > a) ? t.mel : a, null);
+    x.active = x.trades.filter(t => t.type === 'koop' && t.active && t.sig.length).length;
+  });
+  return (D._polStats = [...m.values()].filter(x => x.trades.length));
+}
+const POL_SORTS = [['n', 'Afgesloten'], ['win', '% winst'], ['avg', 'Gem. resultaat'], ['avg3', '3 mnd na koop'], ['last', 'Laatste melding'], ['trades', 'Trades']];
+function viewPolitici(){
+  const all = polStats();
+  const k = S.psort || 'avg';
+  const val = x => k === 'trades' ? x.trades.length : x[k];
+  const enough = x => !['win', 'avg'].includes(k) || x.n >= MIN_N;
+  const rows = all.slice().sort((a, b) => (enough(b) - enough(a)) || ((val(b) ?? -1e9) > (val(a) ?? -1e9) ? 1 : (val(b) ?? -1e9) < (val(a) ?? -1e9) ? -1 : 0));
+  const q = (S.pq || '').toLowerCase();
+  const list = rows.filter(x => !q || x.p.naam.toLowerCase().includes(q) || (x.p.staat || '').toLowerCase() === q);
+  const th = (key, label, cls) => `<div class="${cls || ''}"><button class="sortb" type="button" data-psort="${key}" aria-pressed="${k === key}">${label}${k === key ? ' ▼' : ''}</button></div>`;
+  const pc = v => v == null ? '<span class="dim">–</span>' : chg(v);
+  return `<div class="page-h" style="flex-wrap:wrap"><div><h1>Politici</h1><div class="small muted" style="margin-top:3px">${all.length} Congresleden met trades · track record voor een volger</div></div>
+      <input id="pq" type="search" placeholder="Zoek naam of staat (bv. TX)" value="${esc(S.pq || '')}" style="background:var(--panel);border:1px solid var(--line-2);color:var(--text);border-radius:8px;padding:8px 12px;min-width:220px;font:inherit"></div>
+    <div class="tbl pt">
+      <div class="tr head"><div>Politicus</div>${th('trades', 'Trades', 'r c-x')}${th('n', 'Afgesloten', 'r c-x')}${th('win', '% winst', 'r c-x')}${th('avg', 'Gem. resultaat', 'r')}${th('avg3', '3 mnd na koop', 'r c-x')}${th('last', 'Laatste', 'r c-x')}</div>
+      ${list.map(x => `<div class="tr row" role="link" tabindex="0" data-href="#/politicus/${encodeURIComponent(x.p.id)}">
+        <div class="c-n" style="min-width:0"><div class="small" style="font-weight:600">${partyBadge(x.p.partij)}${esc(x.p.naam)}</div><div class="sub">${esc([x.p.staat, kamerNl(x.p.kamer)].filter(Boolean).join(' · '))}${x.active ? ` · <span style="color:var(--accent)">${x.active} ${x.active === 1 ? 'actief signaal' : 'actieve signalen'}</span>` : ''}</div></div>
+        <div class="r c-x num small">${x.koop}<span class="dim">/</span>${x.verk}</div>
+        <div class="r c-x num small${x.n < MIN_N ? ' lowN' : ''}">${x.n}</div>
+        <div class="r c-x num small${x.n < MIN_N ? ' lowN' : ''}">${x.win == null ? '–' : fmtNum(x.win, 0) + '%'}</div>
+        <div class="r c-r${x.n < MIN_N ? ' lowN' : ''}">${pc(x.avg)}</div>
+        <div class="r c-x">${pc(x.avg3)}</div>
+        <div class="r c-x date">${fmtShort(x.last)}</div>
+        </div>`).join('') || '<div class="empty">Geen politici gevonden.</div>'}</div>
+    <p class="note"><b>Afgesloten</b> = koop → volledige verkoop. <b>% winst</b> en <b>gem. resultaat</b>: koers van de melding van de aankoop tot de melding van de verkoop, dus wat een volger had kunnen halen. <b>3 mnd na koop</b> = gemiddelde koersverandering 3 maanden na de melding van hun aankopen. Grijs = minder dan ${MIN_N} afgesloten rondes, te weinig om iets over te zeggen. Koop/verkoop-aantallen staan als koop/verkoop.</p>`;
+}
+function viewPoliticus(id){
+  const x = polStats().find(v => v.p.id === String(id));
+  if (!x) return `<a class="back" href="#/politici">← Politici</a><div class="panel empty">Politicus niet gevonden.</div>`;
+  const p = x.p;
+  const act = x.trades.filter(t => t.type === 'koop' && t.active && t.sig.length).sort((a, b) => b.score - a.score);
+  const rondes = x.rondes.slice().sort((a, b) => a.saleTx < b.saleTx ? 1 : -1);
+  const recent = x.trades.slice().sort((a, b) => (a.mel || '') < (b.mel || '') ? 1 : -1);
+  const LIM = 15;
+  const head = `<a class="back" href="#/politici" data-back>← Terug</a>
+    <div class="ah"><div><h1 style="font-size:24px">${partyBadge(p.partij)}${esc(p.naam)}</h1>
+      <div class="ah-meta">${esc([{D:'Democraat', R:'Republikein', I:'Onafhankelijk'}[p.partij] || '', p.staat, kamerNl(p.kamer)].filter(Boolean).join(' · '))}</div>
+      ${p.commissies.length ? `<div class="coms">${p.commissies.map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>` : ''}</div></div>
+    <div class="kv5">
+      <div><div class="lbl">Trades (koop / verkoop)</div><div class="val">${x.koop} / ${x.verk}</div></div>
+      <div><div class="lbl">Afgesloten rondes</div><div class="val">${x.n}</div></div>
+      <div><div class="lbl">Met winst</div><div class="val">${x.win == null ? '–' : fmtNum(x.win, 0) + '%'}</div></div>
+      <div><div class="lbl">Gem. resultaat volger</div><div class="val" style="color:${x.avg == null ? 'var(--dim)' : x.avg >= 0 ? 'var(--up)' : 'var(--down)'}">${fmtPct(x.avg)}</div></div>
+      <div><div class="lbl">3 mnd na koop (${x.n3})</div><div class="val" style="color:${x.avg3 == null ? 'var(--dim)' : x.avg3 >= 0 ? 'var(--up)' : 'var(--down)'}">${fmtPct(x.avg3)}</div></div>
+    </div>${x.n < MIN_N ? `<p class="note" style="margin:-6px 2px 14px">Minder dan ${MIN_N} afgesloten rondes: te weinig om iets over het track record te zeggen.</p>` : ''}`;
+  const actHtml = act.length ? `<div class="panel" style="margin-bottom:16px"><div class="sec-t"><h2>Actieve koopsignalen</h2><span class="xs muted">${act.length}</span></div>
+    ${act.map(t => `<div class="mini row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(t.ticker)}" style="display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer">
+      <div style="min-width:0"><div class="tk"><b>${esc(t.ticker)}</b><span>${esc(t.bedrijf)}</span>${t.strong ? '<span class="tag strong">sterk</span>' : ''}</div><div class="sub">${esc(t.range)} · gemeld ${fmtShort(t.mel)} · ${t.sig.slice(0, 2).map(esc).join(', ')}</div></div>${chg(t.rM)}</div>`).join('')}</div>` : '';
+  const rondHtml = `<div class="tbl rt" style="margin-bottom:16px"><div class="sec-t" style="display:flex"><h2>Afgesloten rondes</h2><span class="xs muted">koop → verkoop</span></div>
+    ${rondes.length ? `<div class="tr head"><div>Aandeel</div><div>Periode</div><div class="r">Dagen</div><div class="r">Politicus</div><div class="r">Volger</div></div>
+    ${(S.more ? rondes : rondes.slice(0, LIM)).map(r => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(r.ticker)}">
+      <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(r.ticker)}</b><span>${esc(r.bedrijf)}</span></div></div>
+      <div class="c-b date">${fmtShort(r.buyTx)} → ${fmtShort(r.saleTx)}${r.nBuys > 1 ? ` <span class="dim">(${r.nBuys} aankopen)</span>` : ''}</div>
+      <div class="c-x r num small">${r.days}</div>
+      <div class="c-x r">${chg(r.rW)}</div>
+      <div class="c-z r">${chg(r.rZ)}</div><span class="c-w"></span></div>`).join('')}
+    ${!S.more && rondes.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rondes.length}</button></div>` : ''}`
+      : '<div class="empty">Nog geen afgesloten rondes.</div>'}</div>`;
+  const recHtml = `<div class="tbl tt"><div class="sec-t" style="display:flex"><h2>Laatste trades</h2><span class="xs muted">${recent.length} meldingen</span></div>
+    <div class="tr head"><div>Gehandeld</div><div>Aandeel</div><div>Type</div><div>Bedrag</div><div class="r">Gemeld</div><div class="r">Sinds melding</div></div>
+    ${recent.slice(0, 10).map(t => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(t.ticker)}">
+      <div class="c-d date">${fmtShort(t.tx)}</div>
+      <div class="c-p" style="min-width:0"><div class="tk"><b>${esc(t.ticker)}</b><span>${esc(t.bedrijf)}</span></div></div>
+      <div class="c-t"><span class="pill2 ${t.type}">${t.type === 'koop' ? 'Koop' : t.saleKind === 'gedeeltelijk' ? 'Deelverkoop' : 'Verkoop'}</span></div>
+      <div class="c-b small num">${esc(t.range)}</div>
+      <div class="c-m r date">${fmtShort(t.mel)}</div>
+      <div class="c-e r">${t.type === 'koop' ? chg(t.rM) : '<span class="dim small">–</span>'}</div></div>`).join('')}</div>`;
+  return head + actHtml + rondHtml + recHtml + `<p class="note"><b>Politicus</b> = koers van de transactiedatum van de aankoop tot die van de verkoop. <b>Volger</b> = van de melding van de aankoop tot de melding van de verkoop.</p>`;
+}
+
 /* ================= klikken ================= */
 document.addEventListener('click', e => {
   const t = e.target;
   const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; S.more = false; store.set('kr.side', S.side); render(true); return; }
   const rg = t.closest('[data-range]'); if (rg) { S.range = rg.dataset.range; render(true); return; }
   if (t.closest('[data-back]') && history.length > 1) { e.preventDefault(); history.back(); return; }
+  const ps = t.closest('[data-psort]'); if (ps) { S.psort = ps.dataset.psort; render(true); return; }
   const nf = t.closest('[data-nf]'); if (nf) { S.nf = nf.dataset.nf; S.more = false; render(true); return; }
   if (t.closest('[data-more]')) { S.more = true; render(true); return; }
   const h = t.closest('[data-href]'); if (h) { location.hash = h.dataset.href; return; }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'pq') { S.pq = e.target.value; const pos = e.target.selectionStart; render(true); const el = $('#pq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-href]')) { e.preventDefault(); e.target.click(); }
@@ -738,10 +858,11 @@ const ROUTES = {
   start:    () => viewNieuws(),
   signalen: () => viewStart(),
   trades:   () => placeholder('Trades', 'Stap 5: alle meldingen, met zoeken en filteren.'),
-  politici: () => placeholder('Politici', 'Stap 4: overzicht van alle Congresleden met trades.'),
+  politici: () => viewPolitici(),
+  backtest: () => placeholder('Backtest', 'Stap 5: hadden de signalen winst opgeleverd? Alleen afgesloten (verkochte) posities.'),
   week:     () => placeholder('Weekoverzicht', 'Stap 6: de opvallendste aankopen van de week, met tekst om te delen.'),
   aandeel:  tk => viewAandeel(tk),
-  politicus:id => placeholder('Politicus', 'Stap 4: alles over één politicus.')
+  politicus:id => viewPoliticus(id)
 };
 function parseHash(){
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
