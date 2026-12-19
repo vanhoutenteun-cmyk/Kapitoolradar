@@ -182,6 +182,37 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .kv5{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+/* ===== Backtest ===== */
+.bt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.bt details{border-top:1px solid var(--line)}
+.bt details:first-of-type{border-top:0}
+.bt summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(180px,1.5fr) 120px 80px 90px 90px 90px 20px;gap:14px;align-items:center;padding:13px 16px}
+.bt summary::-webkit-details-marker{display:none}
+.bt summary:hover{background:var(--hover)}
+.bt .head{display:grid;grid-template-columns:minmax(180px,1.5fr) 120px 80px 90px 90px 90px 20px;gap:14px;padding:9px 16px;font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;background:var(--panel-2)}
+.bt .big{font:700 18px var(--mono);font-variant-numeric:tabular-nums}
+.bt .big.up{color:var(--up)}.bt .big.down{color:var(--down)}
+.bt .name{font-weight:600}
+.bt .name .xs{font-weight:400;display:block;margin-top:2px}
+.bt .arrow{color:var(--dim);transition:transform .15s}
+.bt details[open] .arrow{transform:rotate(90deg)}
+.mob{display:none}
+.bt details.base summary{background:rgba(255,255,255,.02)}
+.bar{height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--up)}
+.btl{background:var(--bg);border-top:1px solid var(--line)}
+.btl .tr{grid-template-columns:minmax(150px,1.2fr) minmax(130px,1fr) minmax(170px,1.3fr) 60px 90px}
+.btl .tr{padding:8px 16px}
+@media (max-width:900px){
+  .bt .head{display:none}
+  .mob{display:inline}
+  .bt .c-w{text-align:left}
+  .bt summary{grid-template-columns:minmax(0,1fr) auto 14px;grid-template-areas:"n g a" "w w w"}
+  .bt .c-n{grid-area:n}.bt .c-g{grid-area:g}.bt .c-w{grid-area:w}.bt .arrow{grid-area:a}.bt .c-x{display:none}
+  .btl .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a z" "b b"}
+  .btl .c-a{grid-area:a}.btl .c-b{grid-area:b}.btl .c-z{grid-area:z}.btl .c-x{display:none}
+}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -836,6 +867,63 @@ function viewPoliticus(id){
   return head + actHtml + rondHtml + recHtml + `<p class="note"><b>Politicus</b> = koers van de transactiedatum van de aankoop tot die van de verkoop. <b>Volger</b> = van de melding van de aankoop tot de melding van de verkoop.</p>`;
 }
 
+/* ================= stap 5: backtest (alleen volledig verkochte posities) ================= */
+const MIN_BT = 5;
+const median = a => { if (!a.length) return null; const x = a.slice().sort((p, q) => p - q), m = x.length >> 1; return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
+const BT_LABEL = [['commissie-match', 'Commissie-match'], ['insider koopt ook', 'Insider koopt ook'], ['eerste insider', 'Eerste insider-aankoop in jaren'],
+  ['overheidsopdracht', 'Overheidsopdracht na koop'], ['wetgeving', 'Wetgeving in commissie'], ['onder koers bij melding', 'Onder koers politicus bij melding'],
+  ['koop vlak voor cijfers', 'Koop vlak voor cijfers'], ['cluster kopen', 'Cluster kopen'], ['cluster gemengd', 'Cluster gemengd'], ['klein bedrijf', 'Klein bedrijf'],
+  ['groot bedrag', 'Groot bedrag'], ['nieuwe positie', 'Nieuwe positie']];
+function btData(){
+  if (D._bt) return D._bt;
+  // Eén regel per aankoop die later volledig verkocht is. Signalen = wat bekend was op het moment van de melding (sigHist).
+  const rows = D.trades.filter(t => t.type === 'koop' && t.closed && t.closed.saleKind !== 'gedeeltelijk' && t.pM && t.closed.pM && t.mel && t.closed.mel && t.closed.mel >= t.mel)
+    .map(t => ({t, r:pct(t.pM, t.closed.pM), days:daysBetween(t.mel, t.closed.mel), sig:t.sigHist || [], strong:!!t.strongHist}));
+  const groups = [];
+  const add = (key, label, desc, list, base) => {
+    const v = list.map(x => x.r);
+    groups.push({key, label, desc, list, base, n:list.length, avg:v.length ? mean(v) : null, med:median(v), win:v.length ? v.filter(x => x > 0).length / v.length * 100 : null, days:list.length ? mean(list.map(x => x.days)) : null});
+  };
+  add('sterk', 'Sterk signaal', 'commissie-match én (insider koopt ook, onder koers of overheidsopdracht)', rows.filter(x => x.strong));
+  BT_LABEL.forEach(([k, l]) => add(k, l, '', rows.filter(x => x.sig.some(s => s.startsWith(k)))));
+  add('alle', 'Alle aankopen met een signaal', 'minstens één signaal', rows.filter(x => x.sig.length), true);
+  add('geen', 'Aankopen zonder signaal', 'ter vergelijking', rows.filter(x => !x.sig.length), true);
+  return (D._bt = {rows, groups});
+}
+function viewBacktest(){
+  const {rows, groups} = btData();
+  const sig = groups.filter(g => !g.base && g.n).sort((a, b) => (b.n >= MIN_BT) - (a.n >= MIN_BT) || (b.avg - a.avg));
+  const base = groups.filter(g => g.base);
+  const empty = groups.filter(g => !g.base && !g.n);
+  const row = g => {
+    const lowN = g.n < MIN_BT;
+    const list = g.list.slice().sort((a, b) => b.t.closed.mel < a.t.closed.mel ? -1 : 1);
+    return `<details class="${g.base ? 'base' : ''}"><summary${lowN ? ' class="lowN"' : ''}>
+      <div class="c-n name">${esc(g.label)}<span class="xs muted">${g.desc ? esc(g.desc) + ' · ' : ''}${g.n} ${g.n === 1 ? 'signaal' : 'signalen'}${lowN ? ' · te weinig om iets te zeggen' : ''}</span></div>
+      <div class="c-g r"><span class="big ${g.avg == null ? '' : g.avg >= 0 ? 'up' : 'down'}"${lowN ? ' style="opacity:.5"' : ''}>${fmtPct(g.avg)}</span><div class="xs muted">gemiddeld</div></div>
+      <div class="c-w r"><span class="num small">${g.win == null ? '–' : fmtNum(g.win, 0) + '%'}</span><span class="xs muted mob"> met winst</span><div class="bar"><i style="width:${g.win || 0}%"></i></div></div>
+      <div class="c-x r">${chg(g.med)}</div>
+      <div class="c-x r num small">${g.days == null ? '–' : fmtNum(g.days, 0) + ' d'}</div>
+      <div class="c-x r num small">${g.n}</div>
+      <div class="arrow">›</div></summary>
+      <div class="btl"><div class="tbl" style="border:0;border-radius:0;background:transparent">${list.slice(0, 50).map(x => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(x.t.ticker)}">
+        <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(x.t.ticker)}</b><span>${esc(x.t.bedrijf)}</span></div></div>
+        <div class="c-x small" style="min-width:0">${esc(x.t.polName)}</div>
+        <div class="c-b date">gemeld ${fmtShort(x.t.mel)} → verkoop gemeld ${fmtShort(x.t.closed.mel)}</div>
+        <div class="c-x r num small">${x.days} d</div>
+        <div class="c-z r">${chg(x.r)}</div></div>`).join('')}
+        ${list.length > 50 ? `<div class="more xs muted">en nog ${list.length - 50}</div>` : ''}</div></div></details>`;
+  };
+  const head = '<div class="head"><div>Signaal</div><div class="r">Resultaat</div><div class="r">Met winst</div><div class="r">Mediaan</div><div class="r">Houdduur</div><div class="r">Aantal</div><div></div></div>';
+  return `<div class="page-h" style="flex-wrap:wrap"><div><h1>Backtest</h1>
+      <div class="small muted" style="margin-top:3px">Wat leverde elk koopsignaal op? Alleen aankopen die de politicus inmiddels volledig verkocht heeft (${rows.length} posities).</div></div></div>
+    <div class="bt">${head}${sig.map(row).join('') || '<div class="empty">Nog geen afgesloten posities met signalen.</div>'}</div>
+    <h3 style="margin:22px 2px 8px">Ter vergelijking</h3>
+    <div class="bt">${head}${base.map(row).join('')}</div>
+    ${empty.length ? `<p class="note">Geen afgesloten posities voor: ${empty.map(g => esc(g.label)).join(', ')}.</p>` : ''}
+    <p class="note"><b>Resultaat</b> = koers van de melding van de aankoop tot de melding van de volledige verkoop: wat je als volger had kunnen halen, zonder kosten, dividend of belasting. Een aankoop met meerdere signalen telt bij elk signaal mee. Signalen = wat bekend was op het moment van de melding. Deelverkopen en posities die nog open zijn tellen niet mee. Grijs = minder dan ${MIN_BT} posities. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
+}
+
 /* ================= klikken ================= */
 document.addEventListener('click', e => {
   const t = e.target;
@@ -860,7 +948,7 @@ const ROUTES = {
   signalen: () => viewStart(),
   trades:   () => placeholder('Trades', 'Stap 5: alle meldingen, met zoeken en filteren.'),
   politici: () => viewPolitici(),
-  backtest: () => placeholder('Backtest', 'Stap 5: hadden de signalen winst opgeleverd? Alleen afgesloten (verkochte) posities.'),
+  backtest: () => viewBacktest(),
   week:     () => placeholder('Weekoverzicht', 'Stap 6: de opvallendste aankopen van de week, met tekst om te delen.'),
   aandeel:  tk => viewAandeel(tk),
   politicus:id => viewPoliticus(id)
