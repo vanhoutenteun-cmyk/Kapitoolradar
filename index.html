@@ -115,6 +115,50 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .ni-when{padding-top:0}
 }
 
+/* ===== Aandeelpagina ===== */
+.back{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:12px;text-decoration:none}
+.back:hover{color:var(--text)}
+.ah{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.ah-tk{font:700 28px/1 var(--mono);letter-spacing:-.01em}
+.ah-name{font-size:16px;color:var(--text);margin-top:6px}
+.ah-meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.ah-price{text-align:right}
+.ah-price .p{font:600 24px var(--mono);font-variant-numeric:tabular-nums}
+.ah-price .c{margin-top:4px}
+.status{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:7px;font-size:12.5px;font-weight:600;margin-top:10px}
+.status.koop{background:var(--up-bg);color:var(--up)}.status.verk{background:var(--down-bg);color:var(--down)}.status.strong{background:var(--accent-bg);color:var(--accent)}
+.chart{position:relative;padding:12px 12px 6px}
+.chart-h{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px;gap:10px;flex-wrap:wrap}
+#chartBox svg{display:block;width:100%;height:auto}
+.legend svg{display:inline-block;flex:none}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.grid2>div{display:flex;flex-direction:column;gap:16px}
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sig-item{padding:12px 16px;border-top:1px solid var(--line)}
+.sig-item:first-of-type{border-top:0}
+.sigmore[open]>summary{display:none}
+.sigmore>summary::-webkit-details-marker{display:none}
+.sig-item b{font-size:13.5px}
+.sig-item p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.sig-item .det{margin-top:5px;font-size:12.5px;color:#cfd5dd}
+.tt .tr{grid-template-columns:88px minmax(0,1.3fr) 74px minmax(0,1fr) 80px 88px}
+.pill2{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px;display:inline-block}
+.pill2.koop{background:var(--up-bg);color:var(--up)}.pill2.verkoop{background:var(--down-bg);color:var(--down)}
+.lnk{color:var(--text);text-decoration:none}.lnk:hover{text-decoration:underline;text-underline-offset:3px}
+.mini{padding:10px 16px;border-top:1px solid var(--line)}
+.mini:first-of-type{border-top:0}
+.mini a{font-size:13.5px;font-weight:600;line-height:1.35}
+@media (max-width:900px){
+  .grid2{grid-template-columns:1fr;display:flex;flex-direction:column}
+  .grid2>div{display:contents}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}  /* op mobiel: nieuws direct na de signalen */
+  .tt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p e" "d t" ;row-gap:3px}
+  .tt .tr.head{display:none}
+  .tt .c-p{grid-area:p}.tt .c-t{grid-area:t;text-align:right}.tt .c-d{grid-area:d}.tt .c-e{grid-area:e}.tt .c-b,.tt .c-m{display:none}
+}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -403,7 +447,7 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
-const S = {side: store.get('kr.side', 'koop'), more: false, nf: 'alles'};
+const S = {side: store.get('kr.side', 'koop'), more: false, nf: 'alles', range: '1j'};
 const chg = v => `<span class="chg ${v == null ? 'na' : v > 0 ? 'up' : v < 0 ? 'down' : ''}">${fmtPct(v)}</span>`;
 const SIG_NL = s => s;  // signalen staan al in het Nederlands
 const sigTags = (sig, max) => !sig.length ? '<span class="dim small">–</span>'
@@ -542,10 +586,145 @@ function viewNieuws(){
     <p class="note">Nieuwste berichten eerst, maximaal 5 per bedrijf. Titels en links komen van de nieuwsbronnen zelf; Kapitoolradar beoordeelt de inhoud niet.</p>`;
 }
 
+/* ================= stap 3: aandeelpagina ================= */
+const SIG_UITLEG = {
+  'commissie-match': 'De politicus zit in een commissie die over de sector of branche van dit bedrijf gaat. Grove indeling op basis van de huidige commissies; controleer zelf.',
+  'insider koopt ook': 'Een bestuurder, commissaris of grootaandeelhouder kocht binnen 30 dagen ook (gewone aankopen, geen opties of toekenningen).',
+  'eerste insider': 'Daarvoor kochten insiders lange tijd geen aandelen van dit bedrijf.',
+  'overheidsopdracht': 'Het bedrijf kreeg binnen 90 dagen na de aankoop een Amerikaanse overheidsopdracht van minstens $10 miljoen én minstens 1% van de marktwaarde (bron: USAspending.gov).',
+  'wetgeving': 'Binnen 30 dagen voor of na de aankoop deed een commissie van de politicus iets met een wetsvoorstel over deze sector (bron: Congress.gov). Grof signaal.',
+  'onder koers politicus': 'Het aandeel staat nu lager dan toen de politicus kocht. Een koers kan ook om een goede reden gedaald zijn.',
+  'koop vlak voor cijfers': 'Gekocht binnen 30 dagen voor de kwartaalcijfers.',
+  'cluster kopen': 'Andere politici kochten binnen 14 dagen hetzelfde aandeel.',
+  'cluster gemengd': 'Andere politici handelden binnen 14 dagen in hetzelfde aandeel, niet allemaal aankopen.',
+  'klein bedrijf': 'Marktwaarde onder $2 miljard.',
+  'groot bedrag': 'De ondergrens van de bandbreedte is $250.001 of meer.',
+  'nieuwe positie': 'De eerste aankoop van dit aandeel door deze politicus in de data.'
+};
+const sigUitleg = s => { const k = Object.keys(SIG_UITLEG).find(x => s.startsWith(x)); return k ? SIG_UITLEG[k] : ''; };
+const fmtMoney = v => v == null ? '–' : '$' + fmtNum(v);
+const fmtBig = v => !v ? '–' : v >= 1e9 ? '$' + fmtNum(v / 1e9, 1) + ' mld' : '$' + fmtNum(v / 1e6, 0) + ' mln';
+function sigDetail(sig, t){
+  if (sig === 'commissie-match' && t.cm) return 'Commissie: ' + esc(t.cm);
+  if (sig.startsWith('insider') && t.insMatch && t.insMatch.namen) return 'Insiders: ' + t.insMatch.namen.map(esc).join(', ');
+  if (sig.startsWith('overheidsopdracht') && t.opdracht) return fmtBig(t.opdracht.bedrag) + ' van ' + esc(t.opdracht.instantie || 'onbekend') + ' · ' + fmtShort(t.opdracht.datum);
+  if (sig.startsWith('wetgeving') && t.wet) return `${t.wet.url ? `<a class="lnk" href="${esc(t.wet.url)}" target="_blank" rel="noopener noreferrer">${esc(t.wet.nummer || 'wetsvoorstel')}</a>` : esc(t.wet.nummer || 'wetsvoorstel')}${t.wet.titel ? ' · ' + esc(t.wet.titel) : ''} · ${esc(t.wet.commissie || '')} · ${fmtShort(t.wet.datum)}`;
+  if (sig === 'koop vlak voor cijfers' && t.cijfersNa) return 'Cijfers op ' + fmtShort(t.cijfersNa);
+  return '';
+}
+async function loadHist(tk){
+  if (!D.histDir || D.hist[tk] || D.histTried.has(tk)) return;
+  D.histTried.add(tk);
+  try {
+    const file = tk.toUpperCase().replace(/[^A-Z0-9.\-]/g, '_');
+    const res = await fetch(D.histDir + encodeURIComponent(file) + '.json?t=' + encodeURIComponent(D.updated || Date.now()));
+    if (res.ok) D.hist[tk] = normH(await res.json());
+  } catch (e) { /* geen koersbestand */ }
+}
+const RANGES = [['6m', '6 mnd', 182], ['1j', '1 jaar', 365], ['alles', 'Alles', 99999]];
+function chartSvg(tk, trades){
+  const H0 = D.hist[tk];
+  if (!H0 || H0.length < 2) return `<div class="empty">${D.histDir && !D.histTried.has(tk) ? 'Koers laden…' : 'Geen koersdata.'}</div>`;
+  const days = (RANGES.find(r => r[0] === S.range) || RANGES[1])[2];
+  const from = addDays(H0[H0.length - 1].d, -days);
+  const H = H0.filter(x => x.d >= from);
+  if (H.length < 2) return '<div class="empty">Te weinig koersdata in deze periode.</div>';
+  const W = Math.max(320, Math.min(1120, (document.getElementById('app') || {}).clientWidth - 24 || 800)), Ht = W < 600 ? 200 : 260, pl = 4, pr = 54, pt = 12, pb = 22;
+  const lo = Math.min(...H.map(x => x.c)), hi = Math.max(...H.map(x => x.c)), pad = (hi - lo) * .08 || 1;
+  const y0 = lo - pad, y1 = hi + pad;
+  const t0 = toD(H[0].d).getTime(), t1 = toD(H[H.length - 1].d).getTime();
+  const X = d => pl + (toD(d).getTime() - t0) / (t1 - t0 || 1) * (W - pl - pr);
+  const Y = c => pt + (1 - (c - y0) / (y1 - y0)) * (Ht - pt - pb);
+  const line = H.map((x, i) => (i ? 'L' : 'M') + X(x.d).toFixed(1) + ',' + Y(x.c).toFixed(1)).join('');
+  const up = H[H.length - 1].c >= H[0].c, col = up ? 'var(--up)' : 'var(--down)';
+  const ticks = [0, .5, 1].map(f => y0 + pad + f * (hi - lo));
+  const months = []; { let d = H[0].d.slice(0, 7); const step = days <= 200 ? 1 : days <= 400 ? 3 : 12; let i = 0;
+    for (let m = toD(d + '-01'); iso(m) <= H[H.length - 1].d; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1)), i++) if (iso(m) >= H[0].d && m.getUTCMonth() % step === 0) months.push(iso(m)); }
+  const mfmt = new Intl.DateTimeFormat('nl-NL', {month:'short', year: days > 400 ? '2-digit' : undefined, timeZone:'UTC'});
+  const marks = trades.filter(t => t.tx && t.tx >= H[0].d).map(t => {
+    const c = closeOn(H, t.tx); if (c == null) return '';
+    const x = X(t.tx), y = Y(c), k = t.type === 'koop';
+    const tri = k ? `M${x},${y + 6} l-5,9 h10z` : `M${x},${y - 6} l-5,-9 h10z`;
+    return `<path d="${tri}" fill="${k ? 'var(--up)' : 'var(--down)'}" stroke="var(--bg)" stroke-width="1"><title>${esc(t.polName)} ${k ? 'kocht' : 'verkocht'} ${esc(t.range)} op ${fmtDate(t.tx)}</title></path>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Koersgrafiek ${esc(tk)} met aan- en verkopen van politici">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? '#16c784' : '#ea3943'}" stop-opacity=".22"/><stop offset="1" stop-color="${up ? '#16c784' : '#ea3943'}" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${W - pr + 6}" y="${Y(v) + 4}" fill="var(--dim)" font-size="11" font-family="var(--mono)">${fmtNum(v, v < 10 ? 2 : 0)}</text>`).join('')}
+    ${months.map(m => `<text x="${X(m)}" y="${Ht - 6}" fill="var(--dim)" font-size="11" text-anchor="middle">${esc(mfmt.format(toD(m)))}</text>`).join('')}
+    <path d="${line}L${X(H[H.length - 1].d)},${Ht - pb}L${X(H[0].d)},${Ht - pb}Z" fill="url(#g)"/>
+    <path d="${line}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>
+    ${marks}</svg>`;
+}
+function viewAandeel(tkRaw){
+  const tk = String(tkRaw || '').toUpperCase();
+  const trades = D.trades.filter(t => t.ticker === tk).sort((a, b) => (a.mel || a.tx) < (b.mel || b.tx) ? 1 : -1);
+  if (!trades.length) return `<a class="back" href="#/">← Nieuws</a><div class="panel empty">Geen trades gevonden voor ${esc(tk)}.</div>`;
+  if (D.histDir && !D.hist[tk] && !D.histTried.has(tk)) loadHist(tk).then(() => { const r = parseHash(); if (r.name === 'aandeel' && String(r.arg).toUpperCase() === tk) render(true); });
+  const t0 = trades[0], H = D.hist[tk];
+  const pN = H && H.length ? H[H.length - 1].c : t0.pN;
+  const y1 = H && H.length ? closeOn(H, addDays(H[H.length - 1].d, -365)) : null;
+  const act = trades.filter(t => t.type === 'koop' && t.active && t.sig.length);
+  const strong = act.some(t => t.strong);
+  const vs = D.rounds.filter(r => r.ticker === tk && r.hadSig && r.saleMel && r.saleMel >= addDays(D.ref, -ACTIVE_DAYS));
+  const mw = (D.bedrijven[tk] || {}).marktwaarde, ind = (D.bedrijven[tk] || {}).industrie;
+
+  const status = strong ? '<span class="status strong">● Sterk koopsignaal</span>' : act.length ? '<span class="status koop">● Actief koopsignaal</span>' : vs.length ? '<span class="status verk">● Verkoopsignaal: politicus verkocht</span>' : '';
+  const head = `<a class="back" href="#/" data-back>← Terug</a>
+    <div class="ah"><div><div class="ah-tk">${esc(tk)}</div><div class="ah-name">${esc(t0.bedrijf)}</div>
+      <div class="ah-meta">${[t0.sector, ind, t0.soort !== 'Aandeel' ? t0.soort : '', mw ? 'marktwaarde ' + fmtBig(mw) : ''].filter(Boolean).map(esc).join(' · ')}</div>${status}</div>
+      <div class="ah-price"><div class="xs muted">Laatste slotkoers</div><div class="p">${fmtMoney(pN)}</div>${y1 ? `<div class="c">${chg(pct(y1, pN))} <span class="xs muted">1 jaar</span></div>` : ''}</div></div>`;
+
+  const chart = `<div class="panel chart"><div class="chart-h"><div class="legend"><span><svg width="10" height="10"><path d="M5,1 l-4,8 h8z" fill="var(--up)"/></svg>aankoop politicus</span><span><svg width="10" height="10"><path d="M5,9 l-4,-8 h8z" fill="var(--down)"/></svg>verkoop politicus</span></div>
+      <div class="seg" role="group" aria-label="Periode">${RANGES.map(r => `<button type="button" data-range="${r[0]}" aria-pressed="${S.range === r[0]}">${r[1]}</button>`).join('')}</div></div>
+      <div id="chartBox">${chartSvg(tk, trades)}</div></div>`;
+
+  // Signalen: per signaal de aankopen die het hebben
+  const bySig = new Map();
+  act.forEach(t => t.sig.forEach(sg => { if (!bySig.has(sg)) bySig.set(sg, []); bySig.get(sg).push(t); }));
+  const sigs = [...bySig.entries()].sort((a, b) => sigRank(a[0]) - sigRank(b[0]));
+  const sigHtml = `<div class="panel"><div class="sec-t"><h2>Actieve signalen</h2><span class="xs muted">${act.length} ${act.length === 1 ? 'aankoop' : 'aankopen'} in de laatste ${ACTIVE_DAYS} dagen</span></div>
+    ${sigs.length ? (() => {
+      const item = ([sg, ts]) => { const det = [...new Map(ts.map(t => [sg.startsWith('wetgeving') && t.wet ? t.wet.nummer : sigDetail(sg, t), sigDetail(sg, t)]).filter(x => x[1])).values()];
+        return `<div class="sig-item"><b>${esc(sg)}</b> <span class="xs muted">· ${ts.map(t => esc(lastName(t.polName))).filter((v, i, a) => a.indexOf(v) === i).join(', ')}</span>
+          <p>${esc(sigUitleg(sg))}</p>${det.length ? `<div class="det">${det.join('<br>')}</div>` : ''}</div>`; };
+      const TOP = 4;
+      return sigs.slice(0, TOP).map(item).join('') + (sigs.length > TOP ? `<details class="sigmore"><summary class="more" style="cursor:pointer;list-style:none"><span class="btn">Toon alle ${sigs.length} signalen</span></summary>${sigs.slice(TOP).map(item).join('')}</details>` : '');
+    })()
+      : `<div class="empty">Geen actieve koopsignalen.${vs.length ? ' Een politicus verkocht recent een eerder gesignaleerde aankoop.' : ''}</div>`}
+    ${strong ? '<div class="sig-item" style="background:var(--accent-bg)"><b style="color:var(--accent)">Waarom sterk?</b><p>Commissie-match én (insider koopt ook, onder koers politicus of overheidsopdracht na koop).</p></div>' : ''}</div>`;
+
+  const LIM = 15, list = S.more ? trades : trades.slice(0, LIM);
+  const tradesHtml = `<div class="tbl tt"><div class="sec-t" style="display:flex"><h2>Trades</h2><span class="xs muted">${trades.length} meldingen</span></div>
+    <div class="tr head"><div>Gehandeld</div><div>Politicus</div><div>Type</div><div>Bedrag</div><div class="r">Gemeld</div><div class="r">Sinds melding</div></div>
+    ${list.map(t => `<div class="tr">
+      <div class="c-d date">${fmtShort(t.tx)}</div>
+      <div class="c-p" style="min-width:0"><a class="lnk small" href="#/politicus/${encodeURIComponent(t.pid)}">${esc(t.polName)}</a>${t.status && t.type === 'koop' ? `<div class="sub">${esc(t.status)}</div>` : ''}</div>
+      <div class="c-t"><span class="pill2 ${t.type}">${t.type === 'koop' ? 'Koop' : t.saleKind === 'gedeeltelijk' ? 'Deelverkoop' : 'Verkoop'}</span></div>
+      <div class="c-b small num">${esc(t.range)}</div>
+      <div class="c-m r date">${fmtShort(t.mel)}</div>
+      <div class="c-e r">${t.type === 'koop' ? chg(t.rM) : '<span class="dim small">–</span>'}</div></div>`).join('')}
+    ${!S.more && trades.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${trades.length}</button></div>` : ''}</div>`;
+
+  const news = (D.nieuws[tk] || D.nieuws[tkRaw] || []).filter(n => n && n.titel).slice().sort((a, b) => String(a.datum) < String(b.datum) ? 1 : -1);
+  const newsHtml = `<div class="panel"><div class="sec-t"><h2>Nieuws</h2></div>${news.length ? news.map(n => `<div class="mini">
+      ${n.url ? `<a class="lnk" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.titel)}</a>` : `<a>${esc(n.titel)}</a>`}
+      <div class="ni-src">${esc(n.bron || '')}${n.bron ? ' · ' : ''}${fmtShort(String(n.datum || '').slice(0, 10))}</div></div>`).join('') : '<div class="empty">Geen recent nieuws.</div>'}</div>`;
+
+  const pols = new Map();
+  trades.forEach(t => { const p = pols.get(t.pid) || {pid:t.pid, naam:t.polName, partij:t.partij, kamer:t.kamer, k:0, v:0}; p[t.type === 'koop' ? 'k' : 'v']++; pols.set(t.pid, p); });
+  const polHtml = `<div class="panel"><div class="sec-t"><h2>Politici</h2><span class="xs muted">${pols.size}</span></div>${[...pols.values()].sort((a, b) => (b.k + b.v) - (a.k + a.v)).map(p => `<div class="mini" style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+      <div><a class="lnk" style="font-weight:500;font-size:13.5px" href="#/politicus/${encodeURIComponent(p.pid)}">${esc(p.naam)}</a><div class="ni-src">${esc([p.partij, p.kamer === 'Senate' ? 'Senaat' : p.kamer === 'House' ? 'Huis' : p.kamer].filter(x => x && x !== '–').join(' · '))}</div></div>
+      <div class="small num" style="white-space:nowrap">${p.k ? `<span style="color:var(--up)">${p.k}× koop</span>` : ''}${p.k && p.v ? ' · ' : ''}${p.v ? `<span style="color:var(--down)">${p.v}× verkoop</span>` : ''}</div></div>`).join('')}</div>`;
+
+  return head + chart + `<div class="grid2"><div><div class="o1">${sigHtml}</div><div class="o3">${tradesHtml}</div></div><div><div class="o2">${newsHtml}</div><div class="o4">${polHtml}</div></div></div>`;
+}
+
 /* ================= klikken ================= */
 document.addEventListener('click', e => {
   const t = e.target;
   const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; S.more = false; store.set('kr.side', S.side); render(true); return; }
+  const rg = t.closest('[data-range]'); if (rg) { S.range = rg.dataset.range; render(true); return; }
+  if (t.closest('[data-back]') && history.length > 1) { e.preventDefault(); history.back(); return; }
   const nf = t.closest('[data-nf]'); if (nf) { S.nf = nf.dataset.nf; S.more = false; render(true); return; }
   if (t.closest('[data-more]')) { S.more = true; render(true); return; }
   const h = t.closest('[data-href]'); if (h) { location.hash = h.dataset.href; return; }
@@ -561,7 +740,7 @@ const ROUTES = {
   trades:   () => placeholder('Trades', 'Stap 5: alle meldingen, met zoeken en filteren.'),
   politici: () => placeholder('Politici', 'Stap 4: overzicht van alle Congresleden met trades.'),
   week:     () => placeholder('Weekoverzicht', 'Stap 6: de opvallendste aankopen van de week, met tekst om te delen.'),
-  aandeel:  tk => placeholder('Aandeel ' + tk, 'Stap 3: alles over één aandeel.'),
+  aandeel:  tk => viewAandeel(tk),
   politicus:id => placeholder('Politicus', 'Stap 4: alles over één politicus.')
 };
 function parseHash(){
