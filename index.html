@@ -513,15 +513,16 @@ function buildRounds(){
     t.fresh = !!t.mel && t.mel >= freshFrom;
     t.active = t.held && t.fresh;
     t.status = t.closed ? 'verkocht ' + fmtShort(t.closed.tx) : t.partSold ? 'deels verkocht ' + fmtShort(t.partSold) : 'nog in bezit';
-    t.sig = t.sig.filter(x => x !== 'late melding');
+    t.sig = t.sig.filter(x => x !== 'late melding' && !x.startsWith('onder koers'));
     const np = minTx && t.tx && t.tx >= addDays(minTx, 365) && firstPT.get(t.pid + '|' + t.ticker) === t.tx;
     if (np && !t.sig.includes('nieuwe positie')) t.sig.push('nieuwe positie');
     const h = (t.sigBase || []).filter(x => x !== 'late melding' && (x !== 'overheidsopdracht na koop' || (t.opdracht && t.mel && t.opdracht.datum <= t.mel)) && (x !== 'wetgeving in commissie' || (t.wet && t.mel && t.wet.datum <= t.mel)));
     if (np && !h.includes('nieuwe positie')) h.push('nieuwe positie');
-    if (t.pT && t.pM && t.pM < t.pT) h.push('onder koers bij melding');
+    // 'Onder koers' is geen koopsignaal maar een melding ("kijk even"): telt niet mee in signalen, score of backtest.
+    t.underAtMel = !!(t.pT && t.pM && t.pM < t.pT);
     t.sigHist = h;
-    t.strongHist = h.includes('commissie-match') && (h.includes('insider koopt ook') || h.includes('onder koers bij melding') || h.includes('overheidsopdracht na koop'));
-    if (t.active && t.rT != null && t.rT < 0 && !t.sig.includes('onder koers politicus')) t.sig.push('onder koers politicus');
+    t.strongHist = h.includes('commissie-match') && (h.includes('insider koopt ook') || h.includes('overheidsopdracht na koop'));
+    t.underPol = !!(t.active && t.rT != null && t.rT < 0);   // melding, geen signaal
     const valid = [], exp = [];
     t.sig.forEach(x => {
       if (!t.active) exp.push(x);
@@ -531,7 +532,7 @@ function buildRounds(){
     t.sig = valid.sort((a, b) => sigRank(a) - sigRank(b));
     t.sigExpired = exp.sort((a, b) => sigRank(a) - sigRank(b));
     if (exp.length) t.expiredWhy = !t.held ? 'het aandeel is verkocht' : !t.fresh ? 'de melding is ouder dan ' + ACTIVE_DAYS + ' dagen' : 'de kwartaalcijfers zijn al geweest';
-    t.strong = t.sig.includes('commissie-match') && (t.sig.includes('insider koopt ook') || t.sig.includes('onder koers politicus') || t.sig.includes('overheidsopdracht na koop'));
+    t.strong = t.sig.includes('commissie-match') && (t.sig.includes('insider koopt ook') || t.sig.includes('overheidsopdracht na koop'));
     t.score = (t.strong ? 100 : 0) + t.sig.length;
   });
   D.roundById = new Map(rounds.map(r => [r.id, r]));
@@ -593,7 +594,7 @@ function viewStart(){
         ${g.strong ? '<div style="margin-top:4px"><span class="tag strong">sterk</span></div>' : ''}</div>
       <div class="c-b"><div class="small">${g.ts.length === 1 ? esc(g.ts[0].polName) : whoList(g.pols)}</div>
         <div class="sub">${g.ts.length === 1 ? esc(g.ts[0].range) : g.ts.length + ' aankopen · ' + g.pols.length + (g.pols.length === 1 ? ' politicus' : ' politici')}</div></div>
-      <div class="c-c">${sigTags(g.sig, 2)}</div>
+      <div class="c-c">${sigTags(g.sig, 2)}${g.ts.some(t => t.underPol) ? '<div class="xs dim" style="margin-top:4px">ⓘ koers onder aankoop politicus</div>' : ''}</div>
       <div class="c-d r date">${fmtShort(g.latest.mel)}</div>
       <div class="c-e r">${chg(g.latest.rM)}</div></div>`).join('');
     body = kg.length ? `<div class="tbl koop">
@@ -690,7 +691,6 @@ const SIG_UITLEG = {
   'eerste insider': 'Daarvoor kochten insiders lange tijd geen aandelen van dit bedrijf.',
   'overheidsopdracht': 'Het bedrijf kreeg binnen 90 dagen na de aankoop een Amerikaanse overheidsopdracht van minstens $10 miljoen én minstens 1% van de marktwaarde (bron: USAspending.gov).',
   'wetgeving': 'Binnen 30 dagen voor of na de aankoop deed een commissie van de politicus iets met een wetsvoorstel over deze sector (bron: Congress.gov). Grof signaal.',
-  'onder koers politicus': 'Het aandeel staat nu lager dan toen de politicus kocht. Een koers kan ook om een goede reden gedaald zijn.',
   'koop vlak voor cijfers': 'Gekocht binnen 30 dagen voor de kwartaalcijfers.',
   'cluster kopen': 'Andere politici kochten binnen 14 dagen hetzelfde aandeel.',
   'cluster gemengd': 'Andere politici handelden binnen 14 dagen in hetzelfde aandeel, niet allemaal aankopen.',
@@ -788,7 +788,8 @@ function viewAandeel(tkRaw){
       return sigs.slice(0, TOP).map(item).join('') + (sigs.length > TOP ? `<details class="sigmore"><summary class="more" style="cursor:pointer;list-style:none"><span class="btn">Toon alle ${sigs.length} signalen</span></summary>${sigs.slice(TOP).map(item).join('')}</details>` : '');
     })()
       : `<div class="empty">Geen actieve koopsignalen.${vs.length ? ' Een politicus verkocht recent een eerder gesignaleerde aankoop.' : ''}</div>`}
-    ${strong ? '<div class="sig-item" style="background:var(--accent-bg)"><b style="color:var(--accent)">Waarom sterk?</b><p>Commissie-match én (insider koopt ook, onder koers politicus of overheidsopdracht na koop).</p></div>' : ''}</div>`;
+    ${act.some(t => t.underPol) ? `<div class="sig-item"><b class="muted">ⓘ Melding: koers onder aankoop politicus</b><p>Het aandeel staat nu lager dan toen de politicus kocht. Geen koopsignaal, wel een reden om even te kijken waarom: een koers kan ook om een goede reden gedaald zijn.</p></div>` : ''}
+    ${strong ? '<div class="sig-item" style="background:var(--accent-bg)"><b style="color:var(--accent)">Waarom sterk?</b><p>Commissie-match én (insider koopt ook of overheidsopdracht na koop).</p></div>' : ''}</div>`;
 
   const LIM = 15, list = S.more ? trades : trades.slice(0, LIM);
   const tradesHtml = `<div class="tbl tt"><div class="sec-t" style="display:flex"><h2>Trades</h2><span class="xs muted">${trades.length} meldingen</span></div>
@@ -936,7 +937,7 @@ function btData(){
     const v = list.map(x => x.r);
     groups.push({key, label, desc, list, base, n:list.length, avg:v.length ? mean(v) : null, med:median(v), win:v.length ? v.filter(x => x > 0).length / v.length * 100 : null, days:list.length ? mean(list.map(x => x.days)) : null});
   };
-  add('sterk', 'Sterk signaal', 'commissie-match én (insider koopt ook, onder koers of overheidsopdracht)', rows.filter(x => x.strong));
+  add('sterk', 'Sterk signaal', 'commissie-match én (insider koopt ook of overheidsopdracht na koop)', rows.filter(x => x.strong));
   BT_LABEL.forEach(([k, l]) => add(k, l, '', rows.filter(x => x.sig.some(s => s.startsWith(k)))));
   add('alle', 'Alle aankopen met een signaal', 'minstens één signaal', rows.filter(x => x.sig.length), true);
   add('geen', 'Aankopen zonder signaal', 'ter vergelijking', rows.filter(x => !x.sig.length), true);
