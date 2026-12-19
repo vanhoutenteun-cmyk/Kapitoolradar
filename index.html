@@ -215,10 +215,11 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
 
 .btt .tr{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 100px 130px 100px}
 @media (max-width:900px){
-  .btt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a r" "s s" "g c"}
+  .btt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a r" "s s" "g g" "c c";row-gap:5px}
   .btt .tr.head{display:none}
-  .btt .c-a{grid-area:a}.btt .c-s{grid-area:s}.btt .c-r{grid-area:r}.btt .c-g{grid-area:g}.btt .c-c{grid-area:c;text-align:right}
-  .btt .c-g::before{content:"gegeven "}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub,.btt .c-c .xs{display:inline;margin-left:4px}
+  .btt .c-a{grid-area:a}.btt .c-s{grid-area:s}.btt .c-r{grid-area:r}.btt .c-g{grid-area:g}.btt .c-c{grid-area:c;text-align:left;font-size:12px}
+  .btt .c-g{font-size:12px}.btt .c-g::before{content:"signaal gegeven "}
+  .btd-step{grid-template-columns:1fr;gap:4px}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub,.btt .c-c .xs{display:inline;margin-left:4px}
 }
 
 /* ===== Weekoverzicht (op nieuwspagina) ===== */
@@ -243,6 +244,16 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .inp{min-width:0;flex:1 1 100%}
   .trt .c-m::before{content:"gemeld "}
 }
+
+.btrow>summary{list-style:none}.btrow>summary::-webkit-details-marker{display:none}
+.btrow{border-top:1px solid var(--line)}
+.btrow>summary.tr{border-top:0}
+.btrow[open]>summary{background:var(--hover)}
+.btd{background:var(--bg);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.btd-step{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:start;font-size:13px}
+.btd-step .pill2{justify-self:start}
+.btd-step .sub{white-space:normal}
+.btd-res{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:13px}
 
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
@@ -944,12 +955,21 @@ function viewBacktest(){
     <div><div class="lbl">Gemiddeld resultaat per signaal</div><div class="val" style="color:${gem == null ? 'var(--dim)' : gem >= 0 ? 'var(--up)' : 'var(--down)'}">${fmtPct(gem)}</div></div></div>`;
   const table = rows.length ? `<div class="tbl btt">
     <div class="tr head"><div>Aandeel</div><div>Koopsignaal</div><div>Signaal gegeven</div><div>Afgesloten</div><div class="r">Resultaat</div></div>
-    ${list.map(x => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(x.t.ticker)}">
+    ${list.map(x => `<details class="btrow"><summary class="tr row">
       <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(x.t.ticker)}</b><span>${esc(x.t.bedrijf)}</span></div><div class="sub">${esc(x.t.polName)}</div></div>
       <div class="c-s">${x.strong ? '<span class="tag strong">sterk</span> ' : ''}${sigTags(x.sig.map(sg => sg === 'onder koers bij melding' ? 'onder koers politicus' : sg), 2)}</div>
       <div class="c-g date">${fmtShort(x.t.mel)}</div>
       <div class="c-c date">${fmtShort(x.exit.mel)}<div class="sub">na ${x.days} dagen</div>${x.partial ? '<div class="xs" style="color:var(--accent);margin-top:1px">deels verkocht</div>' : ''}</div>
-      <div class="c-r r">${chg(x.r)}</div></div>`).join('')}
+      <div class="c-r r">${chg(x.r)}</div></summary>
+      <div class="btd">
+        <div class="btd-step"><span class="pill2 koop">Koop</span>
+          <div><b>${esc(x.t.polName)}</b> kocht ${esc(x.t.range)} op ${fmtDate(x.t.tx)}<div class="sub">Gemeld op ${fmtDate(x.t.mel)} · koers toen <span class="num">${fmtMoney(x.t.pM)}</span> → hier stap je in</div></div></div>
+        <div class="btd-step"><span class="pill2 verkoop">${x.partial ? 'Deelverkoop' : 'Verkoop'}</span>
+          <div><b>${esc(x.exit.polName)}</b> verkocht ${esc(x.exit.range)} op ${fmtDate(x.exit.tx)}<div class="sub">Gemeld op ${fmtDate(x.exit.mel)} · koers toen <span class="num">${fmtMoney(x.exit.pM)}</span> → hier stap je uit</div></div></div>
+        <div class="btd-res"><span>Rendement volger: <span class="num">${fmtMoney(x.t.pM)}</span> → <span class="num">${fmtMoney(x.exit.pM)}</span> in ${x.days} dagen</span>${chg(x.r)}</div>
+        ${x.sig.length ? `<div class="sub" style="white-space:normal">Signalen bij de melding: ${x.sig.map(sg => esc(sg === 'onder koers bij melding' ? 'onder koers politicus' : sg)).join(', ')}</div>` : ''}
+        <a class="lnk small" href="#/aandeel/${encodeURIComponent(x.t.ticker)}">Alles over ${esc(x.t.ticker)} →</a>
+      </div></details>`).join('')}
     ${!S.more && rows.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${rows.length}</button></div>` : ''}</div>`
     : '<div class="tbl"><div class="empty">Nog geen afgesloten koopsignalen.</div></div>';
   return `<div class="page-h"><div><h1>Backtest</h1><div class="small muted" style="margin-top:3px">Wat had je verdiend als je elk koopsignaal had gevolgd tot de politicus (deels) verkocht?</div></div></div>
