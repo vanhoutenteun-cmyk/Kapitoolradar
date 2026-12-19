@@ -348,7 +348,28 @@ def stap_domein():
         print(f"  {d['name']}: {d.get('status')}")
 
 
-STAPPEN = {"status": stap_status, "zone": stap_zone, "access": stap_access,
+def stap_diagnose():
+    zone = zoek_zone()
+    zid = zone["id"] if zone else None
+    tests = [
+        ("Token (account)", f"/accounts/{ACC}/tokens/verify"),
+        ("Token (gebruiker)", "/user/tokens/verify"),
+        ("Zones lijst", f"/zones?account.id={ACC}"),
+        ("Access-organisatie", f"/accounts/{ACC}/access/organizations"),
+        ("Access-apps", f"/accounts/{ACC}/access/apps"),
+        ("Pages-projecten", f"/accounts/{ACC}/pages/projects"),
+    ]
+    if zid:
+        tests += [("Zone details", f"/zones/{zid}"), ("DNS-records", f"/zones/{zid}/dns_records")]
+    for naam, pad in tests:
+        try:
+            cf("GET", pad)
+            print(f"  OK      {naam}")
+        except CFError as e:
+            print(f"  FOUT    {naam}: {e}")
+
+
+STAPPEN = {"diagnose": stap_diagnose, "status": stap_status, "zone": stap_zone, "access": stap_access,
            "pages": stap_pages, "domein": stap_domein}
 
 

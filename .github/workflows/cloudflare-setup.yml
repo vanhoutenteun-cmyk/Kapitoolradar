@@ -11,7 +11,7 @@ on:
       stap:
         description: "Welke stap"
         type: choice
-        options: [status, zone, access, pages, domein]
+        options: [status, diagnose, zone, access, pages, domein]
         default: status
       team:
         description: "Teamnaam voor Zero Trust (alleen bij 'access', wordt <team>.cloudflareaccess.com)"
