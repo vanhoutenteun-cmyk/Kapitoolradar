@@ -221,6 +221,29 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
   .btt .c-g::before{content:"gegeven "}.btt .c-c::before{content:"afgesloten "}.btt .c-c .sub{display:inline;margin-left:4px}
 }
 
+/* ===== Weekoverzicht (op nieuwspagina) ===== */
+.week{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:20px}
+.week-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.week ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.week li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;font-size:13.5px;line-height:1.45}
+.week li>span:first-child{color:var(--dim);font-size:12px;padding-top:1px}
+.week a{color:var(--text);text-decoration:none;font-family:var(--mono);font-weight:600}
+.week a:hover{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){.week li{grid-template-columns:1fr;gap:1px}}
+
+/* ===== Trades ===== */
+.trt .tr{grid-template-columns:84px 84px minmax(150px,1.2fr) minmax(170px,1.4fr) 84px minmax(90px,.8fr) 96px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inp{background:var(--panel);border:1px solid var(--line-2);color:var(--text);border-radius:8px;padding:8px 12px;min-width:220px;font:inherit}
+@media (max-width:900px){
+  .trt .tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a t" "p e" "m m"}
+  .trt .tr.head{display:none}
+  .trt .c-a{grid-area:a}.trt .c-t{grid-area:t;text-align:right}.trt .c-p{grid-area:p}.trt .c-e{grid-area:e}.trt .c-m{grid-area:m}.trt .c-x{display:none}
+  .tools{width:100%}
+  .inp{min-width:0;flex:1 1 100%}
+  .trt .c-m::before{content:"gemeld "}
+}
+
 /* ===== Mobiel: navigatie onderaan ===== */
 @media (max-width:760px){
   .top{backdrop-filter:none;background:var(--bg)}  /* blur maakt van de header het kader voor 'fixed', dan staat de menubalk niet onderaan */
@@ -240,7 +263,6 @@ a.ni-title:hover{text-decoration:underline;text-underline-offset:3px}
     <a href="#/signalen" data-route="signalen">Signalen</a>
     <a href="#/trades" data-route="trades">Trades</a>
     <a href="#/politici" data-route="politici">Politici</a>
-    <a href="#/week" data-route="week">Week</a>
     <a href="#/backtest" data-route="backtest">Backtest</a>
   </nav>
   <div class="stamp" id="stamp"></div>
@@ -643,7 +665,7 @@ function viewNieuws(){
   const chips = `<div class="chips" role="group" aria-label="Filter">${[['alles', 'Alles'], ['koop', 'Gekocht'], ['verkoop', 'Verkocht'], ['signaal', 'Met koopsignaal']]
     .map(([k, l]) => `<button class="chip" type="button" data-nf="${k}" aria-pressed="${f === k}">${l} <span class="num" style="opacity:.6;font-size:11.5px">${cnt(k)}</span></button>`).join('')}</div>`;
 
-  return `<div class="page-h" style="align-items:center;flex-wrap:wrap"><div><h1>Nieuws</h1>
+  return weekHtml() + `<div class="page-h" style="align-items:center;flex-wrap:wrap"><div><h1>Nieuws</h1>
       <div class="small muted" style="margin-top:3px">Over bedrijven die Congresleden de laatste ${NEWS_DAYS} dagen kochten of verkochten</div></div>${chips}</div>
     ${list.length ? `<div class="feed">${rows}${!S.more && list.length > LIM ? `<div class="more"><button class="btn" type="button" data-more>Toon alle ${list.length} berichten</button></div>` : ''}</div>`
       : '<div class="feed"><div class="empty">Geen nieuws gevonden voor dit filter.</div></div>'}
@@ -924,18 +946,91 @@ function viewBacktest(){
     <p class="note"><b>Signaal gegeven</b> = de dag dat de aankoop gemeld werd; dan kon je instappen. <b>Afgesloten</b> = de dag dat de volledige verkoop gemeld werd; dan stap je uit. <b>Resultaat</b> = koersverandering daartussen. Zonder kosten, dividend, belasting en wisselkoers. Posities die nog open zijn of maar deels verkocht, staan hier niet in. Resultaten uit het verleden zeggen niets over de toekomst.</p>`;
 }
 
+/* ================= weekoverzicht (bovenaan de nieuwspagina) ================= */
+function weekData(){
+  const to = D.ref, from = addDays(D.ref, -7);
+  const wk = D.trades.filter(t => t.mel && t.mel > from && t.mel <= to);
+  const buys = wk.filter(t => t.type === 'koop');
+  const top = buys.filter(t => t.active && t.sig.length).sort((a, b) => b.score - a.score || (a.mel < b.mel ? 1 : -1));
+  const topTk = []; top.forEach(t => { if (!topTk.some(x => x.ticker === t.ticker)) topTk.push(t); });
+  const byTk = {}; buys.forEach(t => { (byTk[t.ticker] = byTk[t.ticker] || []).push(t); });
+  const clusters = Object.entries(byTk).map(([tk, ts]) => ({tk, pols:[...new Set(ts.map(t => t.polName))]})).filter(c => c.pols.length >= 2).sort((a, b) => b.pols.length - a.pols.length);
+  const closed = D.rounds.filter(r => r.hadSig && !r.partial && r.saleMel && r.saleMel > from && r.saleMel <= to);
+  return {from, to, wk, buys, top:topTk.slice(0, 4), clusters, closed};
+}
+function weekText(w){
+  const L = [`Kapitoolradar weekoverzicht ${fmtShort(addDays(w.from, 1))} – ${fmtShort(w.to)}`, '',
+    `${w.wk.length} nieuwe meldingen van Amerikaanse Congresleden: ${w.buys.length} aankopen en ${w.wk.length - w.buys.length} verkopen.`];
+  if (w.top.length) { L.push('', 'Opvallendste aankopen:'); w.top.forEach(t => L.push(`- ${t.ticker} (${t.bedrijf}): ${t.polName} kocht ${t.range}${t.strong ? ', sterk signaal' : ''}. ${t.sig.slice(0, 2).join(', ')}.`)); }
+  if (w.clusters.length) { L.push('', 'Meerdere politici kochten hetzelfde aandeel:'); w.clusters.forEach(c => L.push(`- ${c.tk}: ${c.pols.join(', ')}`)); }
+  if (w.closed.length) { L.push('', 'Verkocht (koopsignaal afgesloten):'); w.closed.forEach(r => L.push(`- ${r.ticker}: ${r.polName} verkocht na ${r.days} dagen (${fmtPct(r.rZ)} vanaf de melding van de aankoop)`)); }
+  L.push('', 'Geen beleggingsadvies.');
+  return L.join('\n');
+}
+function weekHtml(){
+  const w = weekData();
+  const tkA = tk => `<a href="#/aandeel/${encodeURIComponent(tk)}">${esc(tk)}</a>`;
+  const items = [`<li><span>Meldingen</span><span><b>${w.wk.length}</b> nieuw: <span style="color:var(--up)">${w.buys.length} aankopen</span>, <span style="color:var(--down)">${w.wk.length - w.buys.length} verkopen</span></span></li>`];
+  if (w.top.length) items.push(`<li><span>Opvallend gekocht</span><span>${w.top.map(t => `${tkA(t.ticker)} <span class="muted">door ${esc(lastName(t.polName))}${t.strong ? '' : ''}</span>${t.strong ? ' <span class="tag strong">sterk</span>' : ''}`).join(' · ')}</span></li>`);
+  if (w.clusters.length) items.push(`<li><span>Samen gekocht</span><span>${w.clusters.slice(0, 4).map(c => `${tkA(c.tk)} <span class="muted">(${c.pols.length} politici)</span>`).join(' · ')}</span></li>`);
+  if (w.closed.length) items.push(`<li><span>Signaal afgesloten</span><span>${w.closed.slice(0, 4).map(r => `${tkA(r.ticker)} <span class="muted">verkocht door ${esc(lastName(r.polName))}</span> ${chg(r.rZ)}`).join(' · ')}</span></li>`);
+  return `<section class="week" aria-label="Deze week"><div class="week-h"><h3>Deze week · ${esc(fmtShort(addDays(w.from, 1)))} – ${esc(fmtShort(w.to))}</h3>
+    <button class="btn" type="button" data-copyweek style="font-size:12.5px;padding:5px 11px">Kopieer als tekst</button></div><ul>${items.join('')}</ul></section>`;
+}
+async function copyWeek(btn){
+  const txt = weekText(weekData());
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+  }
+  btn.textContent = ok ? 'Gekopieerd ✓' : 'Kopiëren lukte niet';
+  setTimeout(() => { btn.textContent = 'Kopieer als tekst'; }, 2000);
+}
+
+/* ================= trades: alle meldingen, filter koop/verkoop ================= */
+function viewTrades(){
+  const f = S.tf || 'alles', q = (S.tq || '').trim().toLowerCase();
+  const match = t => !q || t.ticker.toLowerCase() === q || t.ticker.toLowerCase().startsWith(q) || t.polName.toLowerCase().includes(q) || t.bedrijf.toLowerCase().includes(q);
+  const base = D.trades.filter(match);
+  const cnt = {alles:base.length, koop:base.filter(t => t.type === 'koop').length}; cnt.verkoop = cnt.alles - cnt.koop;
+  const rows = base.filter(t => f === 'alles' || t.type === f).sort((a, b) => (a.mel || '') < (b.mel || '') ? 1 : (a.mel || '') > (b.mel || '') ? -1 : 0);
+  const lim = S.tlim || 50, list = rows.slice(0, lim);
+  const seg = `<div class="seg" role="group" aria-label="Type">${[['alles', 'Alles'], ['koop', 'Koop'], ['verkoop', 'Verkoop']].map(([k, l]) =>
+    `<button type="button" data-tf="${k}" aria-pressed="${f === k}">${k === 'koop' ? '<i class="dot up"></i>' : k === 'verkoop' ? '<i class="dot down"></i>' : ''}${l} <span class="cnt">${cnt[k].toLocaleString('nl-NL')}</span></button>`).join('')}</div>`;
+  return `<div class="page-h" style="flex-wrap:wrap"><div><h1>Trades</h1><div class="small muted" style="margin-top:3px">Alle aan- en verkopen van Congresleden, nieuwste melding eerst</div></div>
+      <div class="tools"><input id="tq" class="inp" type="search" placeholder="Zoek ticker, bedrijf of politicus" value="${esc(S.tq || '')}">${seg}</div></div>
+    ${rows.length ? `<div class="tbl trt">
+      <div class="tr head"><div>Gemeld</div><div>Gehandeld</div><div>Politicus</div><div>Aandeel</div><div>Type</div><div>Bedrag</div><div class="r">Sinds melding</div></div>
+      ${list.map(t => `<div class="tr row" role="link" tabindex="0" data-href="#/aandeel/${encodeURIComponent(t.ticker)}">
+        <div class="c-m date">${fmtShort(t.mel)}<span class="mob"> · gehandeld ${fmtShort(t.tx)} · ${esc(t.range)}</span></div>
+        <div class="c-x date">${fmtShort(t.tx)}</div>
+        <div class="c-p small" style="min-width:0"><a class="lnk" href="#/politicus/${encodeURIComponent(t.pid)}">${esc(t.polName)}</a></div>
+        <div class="c-a" style="min-width:0"><div class="tk"><b>${esc(t.ticker)}</b><span>${esc(t.bedrijf)}</span></div></div>
+        <div class="c-t"><span class="pill2 ${t.type}">${t.type === 'koop' ? 'Koop' : t.saleKind === 'gedeeltelijk' ? 'Deelverkoop' : 'Verkoop'}</span></div>
+        <div class="c-x small num">${esc(t.range)}</div>
+        <div class="c-e r">${t.type === 'koop' ? chg(t.rM) : '<span class="dim small">–</span>'}</div></div>`).join('')}
+      ${rows.length > lim ? `<div class="more"><button class="btn" type="button" data-tmore>Toon meer (${list.length.toLocaleString('nl-NL')} van ${rows.length.toLocaleString('nl-NL')})</button></div>` : ''}</div>`
+      : '<div class="tbl"><div class="empty">Geen trades gevonden.</div></div>'}
+    <p class="note">"Sinds melding" = koersverandering sinds de melding van de aankoop. Bij verkopen staat geen percentage.</p>`;
+}
+
 /* ================= klikken ================= */
 document.addEventListener('click', e => {
   const t = e.target;
   const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; S.more = false; store.set('kr.side', S.side); render(true); return; }
   const rg = t.closest('[data-range]'); if (rg) { S.range = rg.dataset.range; render(true); return; }
   if (t.closest('[data-back]') && history.length > 1) { e.preventDefault(); history.back(); return; }
+  const cw = t.closest('[data-copyweek]'); if (cw) { copyWeek(cw); return; }
+  const tf = t.closest('[data-tf]'); if (tf) { S.tf = tf.dataset.tf; S.tlim = 50; render(true); return; }
+  if (t.closest('[data-tmore]')) { S.tlim = (S.tlim || 50) + 100; render(true); return; }
   const ps = t.closest('[data-psort]'); if (ps) { S.psort = ps.dataset.psort; render(true); return; }
   const nf = t.closest('[data-nf]'); if (nf) { S.nf = nf.dataset.nf; S.more = false; render(true); return; }
   if (t.closest('[data-more]')) { S.more = true; render(true); return; }
   const h = t.closest('[data-href]'); if (h) { location.hash = h.dataset.href; return; }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'tq') { S.tq = e.target.value; S.tlim = 50; const pos = e.target.selectionStart; render(true); const el = $('#tq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } return; }
   if (e.target.id === 'pq') { S.pq = e.target.value; const pos = e.target.selectionStart; render(true); const el = $('#pq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('keydown', e => {
@@ -946,10 +1041,9 @@ document.addEventListener('keydown', e => {
 const ROUTES = {
   start:    () => viewNieuws(),
   signalen: () => viewStart(),
-  trades:   () => placeholder('Trades', 'Stap 5: alle meldingen, met zoeken en filteren.'),
+  trades:   () => viewTrades(),
   politici: () => viewPolitici(),
   backtest: () => viewBacktest(),
-  week:     () => placeholder('Weekoverzicht', 'Stap 6: de opvallendste aankopen van de week, met tekst om te delen.'),
   aandeel:  tk => viewAandeel(tk),
   politicus:id => viewPoliticus(id)
 };
@@ -966,20 +1060,6 @@ function render(keepScroll){
   if (!keepScroll) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', () => { S.more = false; render(); });
-
-/* ================= tijdelijke inhoud (stap 1) ================= */
-function placeholder(title, text){
-  const act = D.trades.filter(t => t.type === 'koop' && t.active && t.sig.length);
-  return `<div class="page-h"><h1>${esc(title)}</h1></div>
-    <div class="kv" style="margin-bottom:14px">
-      <div><span class="xs muted">Trades</span><b class="num">${D.trades.length.toLocaleString('nl-NL')}</b></div>
-      <div><span class="xs muted">Politici</span><b class="num">${D.pols.length}</b></div>
-      <div><span class="xs muted">Aandelen</span><b class="num">${new Set(D.trades.map(t => t.ticker)).size}</b></div>
-      <div><span class="xs muted">Actieve koopsignalen</span><b class="num" style="color:var(--accent)">${act.length}</b></div>
-      <div><span class="xs muted">Waarvan sterk</span><b class="num">${act.filter(t => t.strong).length}</b></div>
-    </div>
-    <div class="panel placeholder">${esc(text)}</div>`;
-}
 
 /* ================= laden ================= */
 async function load(){
